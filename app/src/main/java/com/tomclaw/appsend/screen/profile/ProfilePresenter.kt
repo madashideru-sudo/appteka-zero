@@ -1,6 +1,9 @@
 package com.tomclaw.appsend.screen.profile
 
+import android.content.Context
 import android.os.Bundle
+import com.tomclaw.appsend.R
+import com.tomclaw.appsend.core.LocalProfileStore
 import com.tomclaw.appsend.core.permissions.CapabilityAction
 import com.tomclaw.appsend.core.permissions.CapabilityPolicy
 import com.tomclaw.appsend.core.permissions.UserCapabilitiesProvider
@@ -51,6 +54,10 @@ interface ProfilePresenter : ItemListener {
 
         fun openDownloadsScreen(userId: Int)
 
+        fun openLocalDownloadsScreen() {}
+
+        fun openLocalFavoritesScreen() {}
+
         fun openReviewsScreen(userId: Int)
 
         fun openShareUrlDialog(text: String)
@@ -86,8 +93,12 @@ class ProfilePresenterImpl(
     private val capabilitiesProvider: UserCapabilitiesProvider,
     private val adapterPresenter: Lazy<AdapterPresenter>,
     private val schedulers: SchedulersFactory,
-    state: Bundle?
+    state: Bundle?,
+    private val context: Context? = null,
 ) : ProfilePresenter {
+
+    private val localProfileStore: LocalProfileStore? = context?.let { LocalProfileStore(it) }
+    private var showingUnauthorized: Boolean = false
 
     private var view: ProfileView? = null
     private var router: ProfilePresenter.ProfileRouter? = null
@@ -164,6 +175,8 @@ class ProfilePresenterImpl(
     override fun onResume() {
         if (profile != null) {
             bindProfile()
+        } else if (showingUnauthorized) {
+            bindUnauthorized()
         }
     }
 
@@ -188,6 +201,14 @@ class ProfilePresenterImpl(
     override fun onDownloadsClick() {
         val profile = profile?.profile ?: return
         router?.openDownloadsScreen(profile.userId)
+    }
+
+    override fun onLocalDownloadsClick() {
+        router?.openLocalDownloadsScreen()
+    }
+
+    override fun onLocalFavoritesClick() {
+        router?.openLocalFavoritesScreen()
     }
 
     override fun onUploadsClick(userId: Int) {
@@ -358,6 +379,7 @@ class ProfilePresenterImpl(
 
     private fun bindProfile() {
         val profile = this.profile ?: return
+        showingUnauthorized = false
 
         val capabilities = capabilitiesProvider.getCapabilities()
         items.clear()
@@ -382,8 +404,32 @@ class ProfilePresenterImpl(
     }
 
     private fun bindUnauthorized() {
+        showingUnauthorized = true
         items.clear()
-        items += converter.unauthorizedProfile()
+        val ctx = context
+        val store = localProfileStore
+        if (ctx != null && store != null) {
+            val downloads = store.getDownloads()
+            val favorites = store.getFavorites()
+            items += converter.unauthorizedProfile(
+                downloadsTitle = ctx.getString(R.string.download_history),
+                downloadsSubtitle = ctx.resources.getQuantityString(
+                    R.plurals.download_apps_count,
+                    downloads.size,
+                    downloads.size
+                ),
+                downloads = downloads,
+                favoritesTitle = ctx.getString(R.string.favorite_apps),
+                favoritesSubtitle = ctx.resources.getQuantityString(
+                    R.plurals.favorite_apps_count,
+                    favorites.size,
+                    favorites.size
+                ),
+                favorites = favorites,
+            )
+        } else {
+            items += converter.unauthorizedProfile()
+        }
 
         bindItems()
         view?.hideMenu()

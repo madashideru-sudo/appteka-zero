@@ -190,13 +190,7 @@ class DetailsResourceProviderImpl(
         labels: Map<String, String>?,
         size: Long
     ): String {
-        val localizedLabel = labels
-            ?.let {
-                labels[locale.language] ?: labels[DEFAULT_LOCALE]
-            }
-            ?: defaultLabel.orEmpty()
-        val sizeString = FileHelper.formatBytes(resources, size)
-        return resources.getString(R.string.uploaded_url, localizedLabel, sizeString, url)
+        return url
     }
 
     override fun formatAbuseText(

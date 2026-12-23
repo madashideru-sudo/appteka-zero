@@ -17,6 +17,7 @@ import com.tomclaw.appsend.screen.bdui.createBduiScreenActivityIntent
 import com.tomclaw.appsend.screen.create_chat.createCreateChatActivityIntent
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.distro.createDistroActivityIntent
+import com.tomclaw.appsend.screen.feed.createFeedActivityIntent
 import com.tomclaw.appsend.screen.feed.createFeedFragment
 import com.tomclaw.appsend.screen.home.di.HomeModule
 import com.tomclaw.appsend.screen.installed.createInstalledActivityIntent
@@ -39,6 +40,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     @Inject
     lateinit var analytics: Analytics
 
+    private lateinit var homeView: HomeView
     private val handler: Handler = Handler(Looper.getMainLooper())
     private var pendingFragmentRunnable: Runnable? = null
 
@@ -66,9 +68,9 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
         onBackPressedDispatcher.addCallback(backCallback)
 
-        val view = HomeViewImpl(window.decorView)
+        homeView = HomeViewImpl(this, window.decorView)
 
-        presenter.attachView(view)
+        presenter.attachView(homeView)
 
         if (savedInstanceState == null) {
             analytics.trackEvent("open-home-screen")
@@ -120,6 +122,11 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
     override fun openSearchScreen() {
         val intent = createSearchActivityIntent(this)
+        startActivity(intent)
+    }
+
+    override fun openFeedScreen() {
+        val intent = createFeedActivityIntent(this, userId = 0)
         startActivity(intent)
     }
 

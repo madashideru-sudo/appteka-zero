@@ -15,6 +15,8 @@ import com.tomclaw.appsend.screen.profile.adapter.moderation.ModerationItem
 import com.tomclaw.appsend.screen.profile.adapter.placeholder.PlaceholderItem
 import com.tomclaw.appsend.screen.profile.adapter.review.ReviewItem
 import com.tomclaw.appsend.screen.profile.adapter.reviews.ReviewsItem
+import com.tomclaw.appsend.core.LocalAppEntry
+import com.tomclaw.appsend.screen.profile.adapter.local_shelf.LocalShelfItem
 import com.tomclaw.appsend.screen.profile.adapter.unauthorized.UnauthorizedItem
 import com.tomclaw.appsend.screen.profile.adapter.uploads.UploadsItem
 import com.tomclaw.appsend.screen.profile.api.Profile
@@ -32,6 +34,15 @@ interface ProfileConverter {
     ): List<Item>
 
     fun unauthorizedProfile(): List<Item>
+
+    fun unauthorizedProfile(
+        downloadsTitle: String,
+        downloadsSubtitle: String,
+        downloads: List<LocalAppEntry>,
+        favoritesTitle: String,
+        favoritesSubtitle: String,
+        favorites: List<LocalAppEntry>,
+    ): List<Item> = unauthorizedProfile()
 
     fun convertApps(uploads: List<AppEntity>?): List<AppItem>
 
@@ -162,6 +173,33 @@ class ProfileConverterImpl : ProfileConverter {
     override fun unauthorizedProfile(): List<Item> {
         return listOf(
             UnauthorizedItem(id = 1)
+        )
+    }
+
+    override fun unauthorizedProfile(
+        downloadsTitle: String,
+        downloadsSubtitle: String,
+        downloads: List<LocalAppEntry>,
+        favoritesTitle: String,
+        favoritesSubtitle: String,
+        favorites: List<LocalAppEntry>,
+    ): List<Item> {
+        return listOf(
+            UnauthorizedItem(id = 1),
+            LocalShelfItem(
+                id = 2,
+                type = LocalShelfItem.TYPE_DOWNLOADS,
+                title = downloadsTitle,
+                subtitle = downloadsSubtitle,
+                apps = downloads,
+            ),
+            LocalShelfItem(
+                id = 3,
+                type = LocalShelfItem.TYPE_FAVORITES,
+                title = favoritesTitle,
+                subtitle = favoritesSubtitle,
+                apps = favorites,
+            ),
         )
     }
 

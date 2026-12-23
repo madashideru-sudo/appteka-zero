@@ -41,6 +41,8 @@ interface ItemListener {
 
     fun onVersionsClick()
 
+    fun onMoreDetailsClick() {}
+
     fun onStatusAction(type: StatusAction)
 
     fun onScreenshotClick(items: List<ScreenshotItem>, clicked: Int)
@@ -52,6 +54,8 @@ interface ItemListener {
     fun onRequestAIReview(appId: String)
 
     fun onTagClick(tag: String)
+
+    fun onTagLongClick(tag: String) {}
 
     fun onSimilarAppClick(appId: String, title: String)
 

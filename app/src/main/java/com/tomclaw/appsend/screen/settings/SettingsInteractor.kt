@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager
 import com.tomclaw.appsend.core.StoreApi
 import com.tomclaw.appsend.core.content.ContentFlag
 import com.tomclaw.appsend.download.ApkStorage
+import com.tomclaw.appsend.screen.store.StorePreferencesProviderImpl
 import com.tomclaw.appsend.util.SchedulersFactory
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
@@ -67,24 +68,34 @@ class SettingsInteractorImpl(
         .subscribeOn(schedulers.io())
 
     override fun loadContentFilter(): Observable<ContentFilterState> {
-        return Single
-            .zip(
-                api.getContentFlags(locale.language).map { it.result.flags },
-                api.getProfile(userId = null).map { it.result.profile.contentFilter.orEmpty() },
-            ) { catalog, hidden -> ContentFilterState(catalog, hidden.toSet()) }
+        val storePrefs = StorePreferencesProviderImpl(context)
+        val catalogSingle = api.getContentFlags(locale.language).map { it.result.flags }
+        val hiddenSingle = api.getProfile(userId = null)
+            .map { response ->
+                val remote = response.result.profile.contentFilter.orEmpty().toSet()
+                storePrefs.setLocalContentFilter(remote)
+                remote
+            }
+            .onErrorReturn { storePrefs.getLocalContentFilter() }
+        return Single.zip(catalogSingle, hiddenSingle) { catalog, hidden ->
+            ContentFilterState(catalog, hidden)
+        }
             .toObservable()
             .subscribeOn(schedulers.io())
     }
 
     override fun updateContentFilter(codes: Set<String>): Observable<Set<String>> {
-        // Same multipart contract as the rest of the profile: a part
-        // that is present replaces the column, and an empty one clears
-        // it. Only this part is sent, so the name, bio and avatar are
-        // left exactly as they are.
+        val storePrefs = StorePreferencesProviderImpl(context)
+        storePrefs.setLocalContentFilter(codes)
         val value = codes.joinToString(separator = ",")
         return api
             .updateProfile(null, null, null, value.toRequestBody(TEXT_PLAIN))
-            .map { it.result.profile.contentFilter.orEmpty().toSet() }
+            .map { response ->
+                val remote = response.result.profile.contentFilter.orEmpty().toSet()
+                storePrefs.setLocalContentFilter(remote)
+                remote
+            }
+            .onErrorReturnItem(codes)
             .toObservable()
             .subscribeOn(schedulers.io())
     }

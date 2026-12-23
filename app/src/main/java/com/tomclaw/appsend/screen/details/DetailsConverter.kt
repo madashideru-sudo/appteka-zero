@@ -256,41 +256,22 @@ class DetailsConverterImpl(
                 }
             }
             ?.trim()
-        val hasUpdate = installState == InstallState.OLDER
-        // Right under the install button while an update is pending: that's
-        // what the user came for. Otherwise it waits below, next to the
-        // description.
-        if (whatsNewText != null && hasUpdate) {
-            items += WhatsNewItem(
+        // 1. Content warnings
+        val contentFlags = details.meta?.contentFlags.orEmpty()
+        if (contentFlags.isNotEmpty()) {
+            items += ContentFlagsItem(
                 id = id++,
-                text = whatsNewText,
+                flags = contentFlags,
             )
         }
-        if (details.userRating != null) {
-            items += UserReviewItem(
-                id = id++,
-                score = details.userRating.score,
-                text = details.userRating.text,
-                time = details.userRating.time * 1000,
-                user = details.userRating.user,
-                versionName = details.userRating.versionNameUnlessCurrent(details.info.versionCode),
-            )
-        } else if (installed.isInstalled && details.info.fileStatus == STATUS_NORMAL) {
-            items += UserRateItem(
-                id = id++,
-                appId = details.info.appId,
-                rateCapability = details.capabilities?.get(CapabilityAction.APP_RATE),
-            )
-        }
+        // 2. Discuss
         if (details.info.fileStatus == STATUS_NORMAL || !details.versions.isNullOrEmpty()) {
             items += DiscussItem(
                 id = id++,
                 msgCount = details.msgCount,
             )
         }
-
-        // Below the rate / discuss actions: someone who already has the app
-        // installed came to act, not to look through the screenshots again.
+        // 3. Screenshots
         if (details.meta?.screenshots != null && details.meta.screenshots.isNotEmpty()) {
             items += ScreenshotsItem(
                 id = id++,
@@ -305,7 +286,7 @@ class DetailsConverterImpl(
                 }
             )
         }
-
+        // 4. AI summary
         convertAINoteItem(
             id = id++,
             appId = details.info.appId,
@@ -316,13 +297,14 @@ class DetailsConverterImpl(
             },
             fileStatus = details.info.fileStatus,
         )?.let { items += it }
-
-        if (whatsNewText != null && !hasUpdate) {
+        // 5. What's new in this version
+        if (whatsNewText != null) {
             items += WhatsNewItem(
                 id = id++,
                 text = whatsNewText,
             )
         }
+        // 6. Description (Version, Uploaded, Source code URL, More details >)
         val descriptionText = when (translationState) {
             TRANSLATION_TRANSLATED -> translationData?.description?.takeIf { it.isNotBlank() }
                 ?: details.meta?.description
@@ -339,59 +321,24 @@ class DetailsConverterImpl(
             sourceUrl = details.meta?.sourceUrl,
             translationState = translationState,
         )
-        // Above the tags: what the app contains is a caution, and the
-        // tags under it are an invitation to browse. Reading the caution
-        // second would be the wrong way round.
-        val contentFlags = details.meta?.contentFlags.orEmpty()
-        if (contentFlags.isNotEmpty()) {
-            items += ContentFlagsItem(
+        // 7. User review / rate prompt (when applicable)
+        if (details.userRating != null) {
+            items += UserReviewItem(
                 id = id++,
-                flags = contentFlags,
+                score = details.userRating.score,
+                text = details.userRating.text,
+                time = details.userRating.time * 1000,
+                user = details.userRating.user,
+                versionName = details.userRating.versionNameUnlessCurrent(details.info.versionCode),
+            )
+        } else if (installed.isInstalled && details.info.fileStatus == STATUS_NORMAL) {
+            items += UserRateItem(
+                id = id++,
+                appId = details.info.appId,
+                rateCapability = details.capabilities?.get(CapabilityAction.APP_RATE),
             )
         }
-        val tags = details.meta?.aiTags.orEmpty()
-        if (tags.isNotEmpty()) {
-            items += TagsItem(
-                id = id++,
-                tags = tags,
-            )
-        }
-        // High on the screen: the reviews list below is unbounded, and a
-        // shelf under it would rarely be reached.
-        val similar = details.similar.orEmpty()
-        if (similar.isNotEmpty()) {
-            items += SimilarItem(
-                id = id++,
-                items = similar.map { entity ->
-                    AppItem(
-                        id = id++,
-                        appId = entity.appId,
-                        icon = entity.icon,
-                        title = entity.title,
-                        rating = entity.rating,
-                    )
-                },
-            )
-        }
-        if (!details.info.abi.isNullOrEmpty()) {
-            items += AbiItem(
-                id = id++,
-                abiList = details.info.abi,
-                isCompatible = abiResourceProvider.checkCompatibility(details.info.abi),
-            )
-        }
-        if (!details.info.languages.isNullOrEmpty()) {
-            items += LanguagesItem(
-                id = id++,
-                languages = details.info.languages,
-            )
-        }
-        if (!details.info.permissions.isNullOrEmpty()) {
-            items += PermissionsItem(
-                id = id++,
-                permissions = details.info.permissions,
-            )
-        }
+        // 8. Reviews (scores + ratings + see all)
         val buildStats = details.buildStats
         val hasBuildScope = buildStats != null
         val isBuildScope = hasBuildScope && reviewScope == RatingScope.BUILD
@@ -453,9 +400,6 @@ class DetailsConverterImpl(
                     versionAppId = rating.versionAppIdUnlessCurrent(details.info.versionCode),
                 )
             }
-            // Only the freshest reviews are on this screen and nothing hints
-            // at the rest, so the shortcut to the full list is spelled out —
-            // unless they all fit here already.
             if (activeRateCount > shownRatings.size) {
                 items += AllRatingsItem(
                     id = id++,
@@ -463,6 +407,32 @@ class DetailsConverterImpl(
                 )
             }
         }
+        // 9. Tags
+        val tags = details.meta?.aiTags.orEmpty()
+        if (tags.isNotEmpty()) {
+            items += TagsItem(
+                id = id++,
+                tags = tags,
+            )
+        }
+        // 10. Similar apps
+        val similar = details.similar.orEmpty()
+        if (similar.isNotEmpty()) {
+            items += SimilarItem(
+                id = id++,
+                items = similar.map { entity ->
+                    AppItem(
+                        id = id++,
+                        appId = entity.appId,
+                        icon = entity.icon,
+                        title = entity.title,
+                        rating = entity.rating,
+                    )
+                },
+            )
+        }
+        // Checksum, Supported architectures, Languages and Required permissions
+        // live inside the "More details" bottom sheet.
 
         return items
     }

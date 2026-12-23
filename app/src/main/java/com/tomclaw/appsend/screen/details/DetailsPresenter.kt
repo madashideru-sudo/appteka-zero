@@ -4,6 +4,8 @@ import android.os.Build
 import android.os.Bundle
 import com.tomclaw.appsend.util.adapter.AdapterPresenter
 import com.tomclaw.appsend.util.adapter.Item
+import com.tomclaw.appsend.core.LocalAppEntry
+import com.tomclaw.appsend.core.LocalProfileStore
 import com.tomclaw.appsend.delivery.AppDelivery
 import com.tomclaw.appsend.delivery.DeliveryState
 import com.tomclaw.appsend.screen.details.adapter.abi.AbiResourceProvider
@@ -120,6 +122,8 @@ interface DetailsPresenter : ItemListener {
 
         fun openTagScreen(tag: String)
 
+        fun openBlockTagDialog(tag: String)
+
         fun openGooglePlay(packageName: String)
 
         fun startDownload(
@@ -158,7 +162,8 @@ class DetailsPresenterImpl(
     private val installedAppProvider: InstalledAppProvider,
     private val appDelivery: AppDelivery,
     private val schedulers: SchedulersFactory,
-    state: Bundle?
+    state: Bundle?,
+    private val localProfileStore: LocalProfileStore? = null
 ) : DetailsPresenter {
 
     private var view: DetailsView? = null
@@ -376,7 +381,8 @@ class DetailsPresenterImpl(
 
     private fun onDetailsLoaded(details: Details) {
         this.details = details
-        this.isFavorite = details.isFavorite == true
+        val localFav = localProfileStore?.isFavorite(details.info.appId) == true
+        this.isFavorite = details.isFavorite == true || localFav
         this.buildRatings = null
         this.buildRatingsFailed = false
         this.buildRatingsDisposable.set(null)
@@ -595,8 +601,19 @@ class DetailsPresenterImpl(
             )
     }
 
+    private fun detailsToLocalEntry(details: Details): LocalAppEntry = LocalAppEntry(
+        appId = details.info.appId,
+        icon = details.info.icon,
+        title = details.info.label.orEmpty(),
+        rating = details.meta?.rating ?: 0f,
+        downloads = details.info.downloads ?: 0,
+        version = details.info.version,
+        size = details.info.size,
+    )
+
     private fun onFavoriteMarked(isFavorite: Boolean) {
         this.isFavorite = isFavorite
+        details?.let { localProfileStore?.setFavorite(detailsToLocalEntry(it), isFavorite) }
         val text = if (isFavorite) {
             resourceProvider.markedFavorite()
         } else {
@@ -607,7 +624,9 @@ class DetailsPresenterImpl(
     }
 
     private fun onFavoriteError(ex: Throwable, isFavorite: Boolean) {
-        ex.filterUnauthorizedErrors({ view?.showUnauthorizedError() }) {
+        ex.filterUnauthorizedErrors({
+            onFavoriteMarked(isFavorite)
+        }) {
             val text = if (isFavorite) {
                 resourceProvider.markFavoriteError()
             } else {
@@ -704,6 +723,23 @@ class DetailsPresenterImpl(
 
     override fun onReviewVersionClick(appId: String) {
         router?.openDetailsScreen(appId, label = details?.info?.label)
+    }
+
+    override fun onMoreDetailsClick() {
+        val details = details ?: return
+        val abiRaw = details.info.abi.orEmpty()
+        val abiCompatible = abiResourceProvider.checkCompatibility(abiRaw)
+        val data = MoreDetailsData(
+            checksum = details.info.sha1,
+            abiNames = abiRaw.map { abiResourceProvider.formatAbiName(it) },
+            abiCompatibilityText = abiResourceProvider.getCompatibilityText(abiCompatible),
+            isAbiCompatible = abiCompatible,
+            languages = details.info.languages.orEmpty().map { it.name },
+            permissions = details.info.permissions.orEmpty(),
+        )
+        view?.showMoreDetailsSheet(data) { permissions ->
+            onPermissionsClick(permissions)
+        }
     }
 
     override fun onPermissionsClick(permissions: List<String>) {
@@ -896,6 +932,7 @@ class DetailsPresenterImpl(
 
     private fun onInstall() {
         val details = details ?: return
+        localProfileStore?.recordDownload(detailsToLocalEntry(details))
         router?.startDownload(
             label = details.info.label.orEmpty(),
             version = details.info.version,
@@ -1123,6 +1160,10 @@ class DetailsPresenterImpl(
 
     override fun onTagClick(tag: String) {
         router?.openTagScreen(tag)
+    }
+
+    override fun onTagLongClick(tag: String) {
+        router?.openBlockTagDialog(tag)
     }
 
     override fun onSimilarAppClick(appId: String, title: String) {

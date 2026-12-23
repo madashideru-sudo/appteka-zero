@@ -13,6 +13,10 @@ interface ItemListener {
 
     fun onDownloadsClick()
 
+    fun onLocalDownloadsClick() {}
+
+    fun onLocalFavoritesClick() {}
+
     fun onUploadsClick(userId: Int)
 
     fun onModerationClick()

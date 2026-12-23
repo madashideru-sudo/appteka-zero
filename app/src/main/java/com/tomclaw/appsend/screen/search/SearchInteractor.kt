@@ -2,8 +2,15 @@ package com.tomclaw.appsend.screen.search
 
 import com.tomclaw.appsend.core.StoreApi
 import com.tomclaw.appsend.dto.AppsPage
+import com.tomclaw.appsend.screen.store.AppMetaFilterCache
+import com.tomclaw.appsend.screen.store.AppMetaSummary
+import com.tomclaw.appsend.screen.store.ContentFilterData
+import com.tomclaw.appsend.screen.store.StorePreferencesProvider
 import com.tomclaw.appsend.util.SchedulersFactory
 import io.reactivex.rxjava3.core.Observable
+import io.reactivex.rxjava3.core.Single
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
 
 interface SearchInteractor {
@@ -34,13 +41,23 @@ interface SearchInteractor {
 
     fun clearHistory(): Observable<List<SearchHistoryEntry>>
 
+    fun loadContentFilter(): Single<ContentFilterData> =
+        Single.just(ContentFilterData(emptyList(), emptySet()))
+
+    fun saveContentFilter(codes: Set<String>): Single<Set<String>> =
+        Single.just(codes)
+
+    fun getAppMetaSummary(appId: String, ref: String?): Single<AppMetaSummary> =
+        Single.just(AppMetaSummary.EMPTY)
+
 }
 
 class SearchInteractorImpl(
     private val api: StoreApi,
     private val historyStorage: SearchHistoryStorage,
     private val locale: Locale,
-    private val schedulers: SchedulersFactory
+    private val schedulers: SchedulersFactory,
+    private val preferences: StorePreferencesProvider? = null,
 ) : SearchInteractor {
 
     override fun searchApps(
@@ -100,16 +117,47 @@ class SearchInteractorImpl(
             .subscribeOn(schedulers.io())
     }
 
+    override fun loadContentFilter(): Single<ContentFilterData> {
+        val catalogSingle = api.getContentFlags(locale.language)
+            .map { it.result.flags }
+        val hiddenSingle = api.getProfile(userId = null)
+            .map { response ->
+                val remote = response.result.profile.contentFilter.orEmpty().toSet()
+                preferences?.setLocalContentFilter(remote)
+                remote to false
+            }
+            .onErrorReturn {
+                preferences?.getLocalContentFilter().orEmpty() to true
+            }
+        return Single.zip(catalogSingle, hiddenSingle) { catalog, (hidden, isLocal) ->
+            ContentFilterData(catalog = catalog, hidden = hidden, isLocal = isLocal)
+        }
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun saveContentFilter(codes: Set<String>): Single<Set<String>> {
+        preferences?.setLocalContentFilter(codes)
+        val value = codes.joinToString(separator = ",")
+        return api
+            .updateProfile(null, null, null, value.toRequestBody(TEXT_PLAIN))
+            .map { response ->
+                val remote = response.result.profile.contentFilter.orEmpty().toSet()
+                preferences?.setLocalContentFilter(remote)
+                remote
+            }
+            .onErrorReturnItem(codes)
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun getAppMetaSummary(appId: String, ref: String?): Single<AppMetaSummary> {
+        return AppMetaFilterCache.get(api, locale, schedulers, appId, ref)
+    }
+
     private fun remember(entry: SearchHistoryEntry): List<SearchHistoryEntry> {
         val previous = historyStorage.load()
         if (!entry.isWorthRemembering()) return previous
-        // A word is typed through the words before it, and each of them
-        // stands still long enough to be remembered. Only the latest
-        // such step gives way to what it grew into — an older search
-        // that happens to read as a prefix is a search in its own right.
         val head = previous.firstOrNull()
         val kept = (if (head != null && head.isStepTowards(entry)) previous.drop(1) else previous)
-            // The same search asked twice is one entry, back at the top.
             .filterNot { it.isSameSearch(entry) }
         return store(listOf(entry) + kept)
     }
@@ -118,7 +166,6 @@ class SearchInteractorImpl(
         return history.take(HISTORY_SIZE).also { historyStorage.save(it) }
     }
 
-    /** A single letter is a search for everything; tags carry a search on their own. */
     private fun SearchHistoryEntry.isWorthRemembering(): Boolean =
         tags.isNotEmpty() || query.length >= MIN_QUERY_LENGTH
 
@@ -131,19 +178,13 @@ class SearchInteractorImpl(
     private fun SearchHistoryEntry.hasSameTags(other: SearchHistoryEntry): Boolean =
         tags.sorted() == other.tags.sorted()
 
+    private companion object {
+        val TEXT_PLAIN = "text/plain".toMediaType()
+    }
+
 }
 
-// The vocabulary has a long tail — most tags belong to a couple of apps
-// — so the suggestions come from the substantial end of it. Even so it
-// runs into the thousands, and the whole of it arrives in one response,
-// so what is kept is the head: enough to browse batch by batch and to
-// match what is being typed against, without holding a dictionary.
 private const val POPULAR_TAGS_MIN_COUNT = 3
 private const val POPULAR_TAGS_COUNT = 300
-
-// Deep enough that asking for more of the history has something to
-// show, short enough that nobody scrolls one looking for a search.
 private const val HISTORY_SIZE = 20
-
-// The history is for searches somebody could mean to make again.
 private const val MIN_QUERY_LENGTH = 2

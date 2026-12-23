@@ -42,6 +42,8 @@ interface DescriptionItemView : ItemView {
 
     fun setOnVersionsClickListener(listener: (() -> Unit)?)
 
+    fun setOnMoreDetailsClickListener(listener: (() -> Unit)?) {}
+
 }
 
 class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), DescriptionItemView {
@@ -58,10 +60,12 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
     private val checksum: TextView = view.findViewById(R.id.app_checksum)
     private val sourceUrlTitle: View = view.findViewById(R.id.app_source_url_title)
     private val sourceUrl: TextView = view.findViewById(R.id.app_source_url)
+    private val moreDetailsButton: View = view.findViewById(R.id.more_details_button)
 
     private var translateClickListener: (() -> Unit)? = null
     private var googlePlayClickListener: (() -> Unit)? = null
     private var versionsClickListener: (() -> Unit)? = null
+    private var moreDetailsClickListener: (() -> Unit)? = null
 
     private val progressIndicatorDrawable = IndeterminateDrawable
         .createCircularDrawable(
@@ -76,6 +80,7 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
         translateButton.setOnClickListener { translateClickListener?.invoke() }
         googlePlayButton.setOnClickListener { googlePlayClickListener?.invoke() }
         versionsButton.setOnClickListener { versionsClickListener?.invoke() }
+        moreDetailsButton.setOnClickListener { moreDetailsClickListener?.invoke() }
         sourceUrl.movementMethod = LinkMovementMethod.getInstance()
     }
 
@@ -102,7 +107,7 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
     }
 
     override fun setChecksum(value: String) {
-        checksum.bind(value)
+        checksum.visibility = View.GONE
     }
 
     override fun setSourceUrl(value: String?) {
@@ -143,10 +148,15 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
         this.versionsClickListener = listener
     }
 
+    override fun setOnMoreDetailsClickListener(listener: (() -> Unit)?) {
+        this.moreDetailsClickListener = listener
+    }
+
     override fun onUnbind() {
         this.translateClickListener = null
         this.googlePlayClickListener = null
         this.versionsClickListener = null
+        this.moreDetailsClickListener = null
     }
 
 }

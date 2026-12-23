@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Appteka</string>
+    <string name="app_name">Appteka Zero</string>
     <string name="percent">%d %%</string>
     <string name="uploaded_url">%1$s (%2$s)\n%3$s</string>
     <string name="app_version_format">%1$s (%2$d)</string>
@@ -10,4 +10,7 @@
     <string name="pref_proxy_settings">pref_proxy_settings</string>
     <string name="proxy_type_http">HTTP</string>
     <string name="proxy_type_socks">SOCKS</string>
+    <string name="hogetaras_build" translatable="false">hogetara\'s build</string>
+    <string name="hogetara_profile" translatable="false">hogetara\'s profile</string>
+    <string name="hogetara_profile_subtitle" translatable="false">I don\'t know why you would do that :p</string>
 </resources>

@@ -33,6 +33,7 @@ interface AboutPresenter {
         fun openContributorLink(url: String)
 
         fun leaveScreen()
+
     }
 
 }
@@ -46,31 +47,15 @@ class AboutPresenterImpl(
 
     private var view: AboutView? = null
     private var router: AboutPresenter.AboutRouter? = null
-
     private val subscriptions = CompositeDisposable()
 
     override fun attachView(view: AboutView) {
         this.view = view
-
         bindData()
-
         subscriptions += view.navigationClicks().subscribe { onBackPressed() }
-        subscriptions += view.feedbackEmailClicks().subscribe {
-            router?.openFeedbackEmail(
-                addr = "support@appteka.store",
-                subject = userAgentProvider.getUserAgent(),
-                text = ""
-            )
-        }
         subscriptions += view.sourceCodeClicks().subscribe { router?.openSourceCodeLink() }
         subscriptions += view.telegramGroupClicks().subscribe { router?.openTelegramGroupLink() }
         subscriptions += view.legalInfoClicks().subscribe { router?.openLegalInfoLink() }
-        subscriptions += view.contributorsClicks().subscribe {
-            view.showContributorsDialog(resourceProvider.getContributors())
-        }
-        subscriptions += view.contributorClicks().subscribe { contributor ->
-            router?.openContributorLink(contributor.url)
-        }
     }
 
     private fun bindData() {

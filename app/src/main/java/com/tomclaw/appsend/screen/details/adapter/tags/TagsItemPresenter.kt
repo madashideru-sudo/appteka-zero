@@ -10,6 +10,7 @@ class TagsItemPresenter(
     override fun bindView(view: TagsItemView, item: TagsItem, position: Int) {
         view.showTags(item.tags)
         view.setOnTagClickListener { tag -> listener.onTagClick(tag) }
+        view.setOnTagLongClickListener { tag -> listener.onTagLongClick(tag) }
     }
 
 }

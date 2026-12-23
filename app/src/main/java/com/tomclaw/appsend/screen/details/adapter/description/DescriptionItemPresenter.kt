@@ -35,6 +35,7 @@ class DescriptionItemPresenter(
         view.setOnTranslateClickListener { listener.onTranslateClick() }
         view.setOnGooglePlayClickListener { listener.onGooglePlayClick() }
         view.setOnVersionsClickListener { listener.onVersionsClick() }
+        view.setOnMoreDetailsClickListener { listener.onMoreDetailsClick() }
     }
 
 }

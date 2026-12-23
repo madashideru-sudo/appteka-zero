@@ -1,8 +1,15 @@
 package com.tomclaw.appsend.screen.store
 
 import android.content.res.Resources
+import androidx.core.os.ConfigurationCompat
+import androidx.core.text.BidiFormatter
+import androidx.core.text.TextDirectionHeuristicsCompat
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.FileHelper
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 interface AppsResourceProvider {
 
@@ -17,6 +24,8 @@ interface AppsResourceProvider {
     fun getStatusPrivateString(): String
 
     fun getStatusModerationString(): String
+
+    fun formatLastUpdate(timestampSeconds: Long): String
 
 }
 
@@ -44,6 +53,18 @@ class AppsResourceProviderImpl(val resources: Resources) : AppsResourceProvider 
 
     override fun getStatusModerationString(): String {
         return resources.getString(R.string.status_on_moderation)
+    }
+
+    override fun formatLastUpdate(timestampSeconds: Long): String {
+        val locale = ConfigurationCompat.getLocales(resources.configuration)[0]
+            ?: Locale.getDefault()
+        val pattern = resources.getString(R.string.store_last_update_date_pattern)
+        val date = SimpleDateFormat(pattern, Locale.US).format(
+            Date(TimeUnit.SECONDS.toMillis(timestampSeconds))
+        )
+        val wrappedDate = BidiFormatter.getInstance(locale)
+            .unicodeWrap(date, TextDirectionHeuristicsCompat.LTR)
+        return resources.getString(R.string.store_last_update, wrappedDate)
     }
 
 }

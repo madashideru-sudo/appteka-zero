@@ -100,6 +100,9 @@ class FeedPresenterImpl(
 
         if (withToolbar == true) {
             view.showToolbar()
+            if (userId == null) {
+                view.setGlobalFeedTitle()
+            }
         } else {
             view.hideToolbar()
         }

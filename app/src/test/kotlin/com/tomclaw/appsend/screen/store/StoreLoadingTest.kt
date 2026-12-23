@@ -38,7 +38,8 @@ class StoreLoadingTest {
             "openSourceClicks" -> openSource
             "categorySelectedClicks" -> Observable.never<Int>()
             "exclusiveClicks" -> Observable.never<Boolean>()
-            "refreshClicks", "contentFilterClicks" -> Observable.never<Unit>()
+            "refreshClicks", "contentFilterClicks", "filterClicks" -> Observable.never<Unit>()
+            "filterApplied" -> Observable.never<StoreFilterSelection>()
             "isPullRefreshing" -> false
             else -> { calls += method; null }
         }

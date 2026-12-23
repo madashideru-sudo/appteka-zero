@@ -18,8 +18,11 @@ class UnauthorizedItemViewHolder(view: View) : BaseItemViewHolder(view), Unautho
 
     private var loginButtonClickListener: (() -> Unit)? = null
 
+    private val loginCard: View? = view.findViewById(R.id.login_card)
+
     init {
         loginButton.setOnClickListener { loginButtonClickListener?.invoke() }
+        loginCard?.setOnClickListener { loginButtonClickListener?.invoke() }
     }
 
     override fun setOnLoginButtonClickListener(listener: (() -> Unit)?) {

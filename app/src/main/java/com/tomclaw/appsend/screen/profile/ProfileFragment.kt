@@ -165,6 +165,16 @@ class ProfileFragment : Fragment(), ProfilePresenter.ProfileRouter, HomeFragment
         startActivity(intent)
     }
 
+    override fun openLocalDownloadsScreen() {
+        val context = context ?: return
+        startActivity(createLocalAppListActivityIntent(context, LocalAppListActivity.TYPE_DOWNLOADS))
+    }
+
+    override fun openLocalFavoritesScreen() {
+        val context = context ?: return
+        startActivity(createLocalAppListActivityIntent(context, LocalAppListActivity.TYPE_FAVORITES))
+    }
+
     override fun openReviewsScreen(userId: Int) {
         val context = context ?: return
         val intent = createReviewsActivityIntent(context, userId)

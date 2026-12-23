@@ -28,6 +28,21 @@
             app:useMaterialThemeColors="true"
             android:icon="@drawable/ic_color" />
 
+        <Preference
+            android:key="@string/pref_language"
+            android:title="@string/pref_title_language"
+            android:summary="@string/language_system"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_translate" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/pref_grid_layout"
+            android:title="@string/pref_title_grid_layout"
+            android:summary="@string/pref_summary_grid_layout"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_grid_view" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -56,48 +71,15 @@
             app:useMaterialThemeColors="true"
             android:icon="@drawable/ic_install_method" />
 
-    </PreferenceCategory>
-
-    <!--
-        Content the viewer chooses not to see. Unlike every other block
-        here the value lives on the server, so these switches are not
-        persistent: they are painted from the profile and written back to
-        it. The categories themselves are not declared here either: the
-        server sends the list, worded, and the rows are built from it —
-        so only the family-friendly row, which stands for the whole list
-        rather than any one category, is spelled out below. The switches
-        say what is *shown*, matching the website, and the summaries name
-        the resulting state so neither position can be read the wrong way
-        round.
-    -->
-    <PreferenceCategory
-        android:title="@string/pref_category_content_title"
-        app:useMaterialThemeColors="true">
-
-        <PreferenceScreen
-            android:key="@string/pref_content_filter_key"
-            android:title="@string/pref_title_content_filter"
-            android:summary="@string/pref_summary_content_nothing_hidden"
+        <Preference
+            android:key="@string/pref_blocked_tags"
+            android:title="@string/pref_title_blocked_tags"
+            android:summary="@string/blocked_tags_none"
             app:useMaterialThemeColors="true"
-            android:icon="@drawable/ic_content_filter">
-
-            <PreferenceCategory
-                android:key="@string/pref_content_filter_group_key"
-                android:title="@string/pref_content_filter_header"
-                app:useMaterialThemeColors="true">
-
-                <SwitchPreferenceCompat
-                    android:key="@string/pref_family_friendly"
-                    android:persistent="false"
-                    android:summary="@string/pref_summary_family_friendly"
-                    android:title="@string/pref_title_family_friendly"
-                    app:useMaterialThemeColors="true" />
-
-            </PreferenceCategory>
-
-        </PreferenceScreen>
+            android:icon="@drawable/ic_block" />
 
     </PreferenceCategory>
+
 
     <PreferenceCategory
         android:title="@string/pref_category_network_title"

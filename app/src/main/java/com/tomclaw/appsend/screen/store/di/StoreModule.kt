@@ -53,7 +53,8 @@ class StoreModule(
         adapterPresenter: Lazy<AdapterPresenter>,
         appConverter: AppConverter,
         analytics: Analytics,
-        schedulers: SchedulersFactory
+        schedulers: SchedulersFactory,
+        preferences: StorePreferencesProvider
     ): StorePresenter = StorePresenterImpl(
         storeInteractor,
         categoriesInteractor,
@@ -63,7 +64,8 @@ class StoreModule(
         appConverter,
         analytics,
         schedulers,
-        state
+        state,
+        preferences
     )
 
     @Provides
@@ -71,8 +73,9 @@ class StoreModule(
     internal fun provideInteractor(
         api: StoreApi,
         locale: Locale,
-        schedulers: SchedulersFactory
-    ): StoreInteractor = StoreInteractorImpl(api, locale, schedulers)
+        schedulers: SchedulersFactory,
+        preferences: StorePreferencesProvider
+    ): StoreInteractor = StoreInteractorImpl(api, locale, schedulers, preferences)
 
     @Provides
     @PerFragment

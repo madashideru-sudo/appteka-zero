@@ -419,12 +419,18 @@
     <!-- Material 3 BottomNavigationView Active Indicator стиль -->
     <style name="BottomNavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">?attr/colorPrimaryContainer</item>
+        <item name="android:height">30dp</item>
+        <item name="android:width">56dp</item>
     </style>
 
     <style name="AppBottomNavigationView" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:minHeight">56dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_color</item>
         <item name="itemTextColor">@color/bottom_nav_item_color</item>
         <item name="itemActiveIndicatorStyle">@style/BottomNavActiveIndicator</item>
+        <item name="itemPaddingTop">13dp</item>
+        <item name="itemPaddingBottom">13dp</item>
+        <item name="activeIndicatorLabelPadding">0dp</item>
     </style>
 
     <style name="DefaultBottomNavStyle" parent="AppBottomNavigationView" />

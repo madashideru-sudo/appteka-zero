@@ -44,6 +44,54 @@
 
         </androidx.appcompat.widget.Toolbar>
 
+        <!-- Always-visible search filters (category, filter sheet, sort order) -->
+        <HorizontalScrollView
+            android:id="@+id/search_filters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="4dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/search_filter_chips"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:singleLine="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_search_category"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/all_categories"
+                    app:chipIcon="@drawable/ic_category"
+                    app:chipIconTint="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_search_filter"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/store_filter"
+                    app:chipIcon="@drawable/ic_filter_list"
+                    app:chipIconTint="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_search_sort"
+                    style="@style/Widget.Material3.Chip.Assist"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_sort_last_update"
+                    app:chipIcon="@drawable/ic_sort_order"
+                    app:chipIconTint="?attr/colorOnSurfaceVariant" />
+
+            </com.google.android.material.chip.ChipGroup>
+
+        </HorizontalScrollView>
+
         <!-- Active tag filters, followed by the tags that could join
              them: the row reads as "filtering by this, could also filter
              by that". Scrolls sideways instead of wrapping so the list

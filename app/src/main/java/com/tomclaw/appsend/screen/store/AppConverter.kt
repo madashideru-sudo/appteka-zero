@@ -44,7 +44,8 @@ class AppConverterImpl(
             isAbiCompatible = isAbiCompatible,
             isInstalled = installedVersionCode != NOT_INSTALLED,
             isUpdatable = installedVersionCode < appEntity.verCode,
-            isNew = isRecent(TimeUnit.SECONDS.toMillis(appEntity.time))
+            isNew = isRecent(TimeUnit.SECONDS.toMillis(appEntity.time)),
+            lastUpdate = appEntity.time,
         )
     }
 

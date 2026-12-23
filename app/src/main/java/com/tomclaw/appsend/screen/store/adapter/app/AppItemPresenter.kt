@@ -25,6 +25,10 @@ class AppItemPresenter(
         view.setSize(item.size)
         view.setRating(item.rating.takeIf { it > 0 })
         view.setDownloads(item.downloads)
+        val lastUpdateText = item.lastUpdate.takeIf { it > 0L }?.let {
+            resourceProvider.formatLastUpdate(it)
+        }
+        view.setLastUpdate(lastUpdateText)
         var statusText = ""
         var isPublished = false
         if (item.isInstalled && item.isUpdatable) {

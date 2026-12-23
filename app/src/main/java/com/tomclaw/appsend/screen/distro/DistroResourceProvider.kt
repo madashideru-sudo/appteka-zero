@@ -3,8 +3,7 @@ package com.tomclaw.appsend.screen.distro
 import android.content.res.Resources
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.util.FileHelper
-import java.text.DateFormat
-import java.text.SimpleDateFormat
+import com.tomclaw.appsend.util.formatLocalizedDate
 import java.util.Locale
 
 interface DistroResourceProvider {
@@ -22,8 +21,6 @@ class DistroResourceProviderImpl(
     val locale: Locale,
 ) : DistroResourceProvider {
 
-    private val dateFormat: DateFormat = SimpleDateFormat("dd.MM.yy", locale)
-
     override fun formatAppVersion(verName: String, verCode: Int): String {
         return resources.getString(R.string.app_version_format, verName, verCode)
     }
@@ -33,7 +30,7 @@ class DistroResourceProviderImpl(
     }
 
     override fun formatDate(value: Long): String {
-        return dateFormat.format(value)
+        return formatLocalizedDate(resources, value)
     }
 
 }

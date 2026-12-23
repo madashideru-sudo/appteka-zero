@@ -58,6 +58,8 @@ interface HomePresenter {
 
         fun openSearchScreen()
 
+        fun openFeedScreen() {}
+
         fun openInstalledScreen()
 
         fun openDistroScreen()
@@ -120,7 +122,10 @@ class HomePresenterImpl(
         this.view = view
 
         subscriptions += view.storeClicks().subscribe { bindTab(index = INDEX_STORE) }
-        subscriptions += view.feedClicks().subscribe { bindTab(index = INDEX_FEED) }
+        subscriptions += view.feedClicks().subscribe {
+            bindFeed(count = 0)
+            router?.openFeedScreen()
+        }
         subscriptions += view.discussClicks().subscribe { bindTab(index = INDEX_DISCUSS) }
         subscriptions += view.profileClicks().subscribe { bindTab(index = INDEX_PROFILE) }
         subscriptions += view.uploadClicks().subscribe {
@@ -179,18 +184,18 @@ class HomePresenterImpl(
     }
 
     private fun bindTab(index: Int = tabIndex) {
-        tabIndex = index
-        val tabName = when (index) {
+        val safeIndex = if (index == INDEX_FEED) INDEX_STORE else index
+        tabIndex = safeIndex
+        val tabName = when (safeIndex) {
             INDEX_STORE -> "Store"
-            INDEX_FEED -> "Feed"
             INDEX_DISCUSS -> "Discuss"
             INDEX_PROFILE -> "Profile"
             else -> "Unknown"
         }
         bananalytics.leaveBreadcrumb("Tab: $tabName", BreadcrumbCategory.USER_ACTION)
         // Enable back callback only when not on Store tab (to switch to Store first)
-        router?.setBackCallbackEnabled(index != INDEX_STORE)
-        when (index) {
+        router?.setBackCallbackEnabled(safeIndex != INDEX_STORE)
+        when (safeIndex) {
             INDEX_STORE -> {
                 router?.showStoreFragment()
                 view?.showStoreToolbar()
@@ -219,7 +224,6 @@ class HomePresenterImpl(
     private fun bindActionButtons() {
         view?.hideFabButtons()
         when (tabIndex) {
-            INDEX_STORE -> view?.showUploadButton()
             INDEX_FEED -> view?.showPostButton()
             INDEX_DISCUSS -> if (CapabilityPolicy.isAllowed(
                     action = CapabilityAction.CHAT_TOPIC_CREATE,

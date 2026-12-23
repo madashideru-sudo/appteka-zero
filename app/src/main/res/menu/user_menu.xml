@@ -2,6 +2,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/menu_feed"
+        android:icon="@drawable/feed"
+        android:title="@string/tab_feed"
+        app:iconTint="?android:textColorPrimary"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/menu_share"
         android:icon="@drawable/ic_share_variant"
         android:title="@string/share_url"

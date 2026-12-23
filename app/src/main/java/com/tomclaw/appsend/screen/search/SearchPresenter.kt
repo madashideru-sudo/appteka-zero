@@ -1,24 +1,36 @@
 package com.tomclaw.appsend.screen.search
 
 import android.os.Bundle
-import com.tomclaw.appsend.util.adapter.AdapterPresenter
-import com.tomclaw.appsend.util.adapter.Item
+import com.tomclaw.appsend.categories.CategoriesInteractor
+import com.tomclaw.appsend.categories.Category
+import com.tomclaw.appsend.categories.CategoryConverter
+import com.tomclaw.appsend.categories.CategoryItem
 import com.tomclaw.appsend.core.content.ContentFlag
+import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.dto.AppsPage
 import com.tomclaw.appsend.screen.store.AppConverter
-import com.tomclaw.appsend.screen.store.adapter.app.AppItem
+import com.tomclaw.appsend.screen.store.AppMetaFilterCache
+import com.tomclaw.appsend.screen.store.CategoryDropdownItem
+import com.tomclaw.appsend.screen.store.CategoryDropdownItemConverter
+import com.tomclaw.appsend.screen.store.StoreFilterSelection
+import com.tomclaw.appsend.screen.store.StorePreferencesProvider
 import com.tomclaw.appsend.screen.store.adapter.ItemListener
+import com.tomclaw.appsend.screen.store.adapter.app.AppItem
+import com.tomclaw.appsend.screen.store.normalizeBlockedTag
 import com.tomclaw.appsend.util.Analytics
-import com.tomclaw.appsend.util.logDebug
 import com.tomclaw.appsend.util.SchedulersFactory
+import com.tomclaw.appsend.util.adapter.AdapterPresenter
+import com.tomclaw.appsend.util.adapter.Item
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
+import com.tomclaw.appsend.util.getParcelableCompat
+import com.tomclaw.appsend.util.logDebug
 import com.tomclaw.appsend.util.retryWhenNonAuthErrors
 import dagger.Lazy
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.disposables.Disposable
-import io.reactivex.rxjava3.subjects.PublishSubject
 import io.reactivex.rxjava3.kotlin.plusAssign
+import io.reactivex.rxjava3.subjects.PublishSubject
 import java.util.concurrent.TimeUnit
 
 interface SearchPresenter : ItemListener {
@@ -35,8 +47,9 @@ interface SearchPresenter : ItemListener {
 
     fun invalidateSearch()
 
-    /** Back, however it was asked for: the arrow or the system. */
     fun onBackPressed()
+
+    fun onBlockedTagToggled(tag: String, blocked: Boolean)
 
     interface SearchRouter {
 
@@ -44,13 +57,8 @@ interface SearchPresenter : ItemListener {
 
         fun openContentFilterScreen()
 
-        /**
-         * Whether back has criteria to give up before it gives up the
-         * screen. The system asks before the gesture starts, so it has
-         * to be told as the criteria change rather than when back
-         * arrives — otherwise it previews an exit that isn't going to
-         * happen.
-         */
+        fun openBlockTagDialog(tag: String)
+
         fun setBackCallbackEnabled(enabled: Boolean)
 
         fun leaveScreen()
@@ -59,22 +67,18 @@ interface SearchPresenter : ItemListener {
 
 }
 
-/**
- * Search over the catalog by free text, by tags, or by both at once.
- *
- * There is deliberately no notion of a "tag screen" here: arriving from
- * a tag on an app page just seeds [tags] with it. Text and tags are two
- * fields of the same query, so every path through this class is the
- * same path — the criteria change, the search runs.
- */
 class SearchPresenterImpl(
     private val searchInteractor: SearchInteractor,
+    private val categoriesInteractor: CategoriesInteractor,
+    private val categoryConverter: CategoryConverter,
+    private val dropdownItemConverter: CategoryDropdownItemConverter,
     private val adapterPresenter: Lazy<AdapterPresenter>,
     private val appConverter: AppConverter,
     private val analytics: Analytics,
     private val schedulers: SchedulersFactory,
+    private val preferences: StorePreferencesProvider,
     initialTags: List<String>,
-    state: Bundle?
+    state: Bundle?,
 ) : SearchPresenter {
 
     private var view: SearchView? = null
@@ -83,13 +87,32 @@ class SearchPresenterImpl(
     private val subscriptions = CompositeDisposable()
     private var searchDisposable: Disposable? = null
     private var pageDisposable: Disposable? = null
+    private var metaFilterDisposable: Disposable? = null
     private val rememberActions = PublishSubject.create<Unit>()
 
+    private var rawEntities: MutableList<AppEntity> =
+        state?.getParcelableArrayListCompat(KEY_RAW_APPS, AppEntity::class.java)
+            ?.toMutableList() ?: mutableListOf()
+    private var hasMoreRaw: Boolean = state?.getBoolean(KEY_HAS_MORE_RAW, false) ?: false
     private var items: List<AppItem>? =
         state?.getParcelableArrayListCompat(KEY_APPS, AppItem::class.java)
     private var isError: Boolean = state?.getBoolean(KEY_ERROR) == true
 
-    /** What the server withheld from these results, as it reported it. */
+    private var category: CategoryItem? =
+        state?.getParcelableCompat(KEY_CATEGORY, CategoryItem::class.java)
+    private var dropdownItems: List<CategoryDropdownItem> =
+        state?.getParcelableArrayListCompat(KEY_DROPDOWN_ITEMS, CategoryDropdownItem::class.java)
+            ?: emptyList()
+    private var openSource: Boolean = state?.getBoolean(KEY_OPEN_SOURCE) == true
+    private var exclusive: Boolean = state?.getBoolean(KEY_EXCLUSIVE) == true
+    private var hideSuspicious: Boolean =
+        state?.getBoolean(KEY_HIDE_SUSPICIOUS) ?: preferences.isHideSuspicious()
+    private var hideMalware: Boolean =
+        state?.getBoolean(KEY_HIDE_MALWARE) ?: preferences.isHideMalware()
+    private var sortOrder: SearchSortOrder = state?.getString(KEY_SORT_ORDER)
+        ?.let { name -> SearchSortOrder.values().find { it.name == name } }
+        ?: SearchSortOrder.LAST_UPDATE
+
     private var contentFilter: List<ContentFlag> =
         state?.getParcelableArrayListCompat(KEY_CONTENT_FILTER, ContentFlag::class.java)
             .orEmpty()
@@ -102,13 +125,11 @@ class SearchPresenterImpl(
         state?.getStringArrayList(KEY_POPULAR_TAGS)
     private var isLoadingPopularTags: Boolean = false
 
-    /** How much of the vocabulary the placeholder has been asked for. */
     private var popularTagsShown: Int =
         state?.getInt(KEY_POPULAR_TAGS_SHOWN, POPULAR_TAGS_PAGE) ?: POPULAR_TAGS_PAGE
 
     private var history: List<SearchHistoryEntry> = emptyList()
 
-    /** Likewise, how much of the history has been asked for. */
     private var historyShown: Int =
         state?.getInt(KEY_HISTORY_SHOWN, HISTORY_PAGE) ?: HISTORY_PAGE
 
@@ -119,11 +140,30 @@ class SearchPresenterImpl(
         this.view = view
 
         view.showContentFilter(contentFilter)
-
-        subscriptions += view.contentFilterClicks().subscribe {
-            router?.openContentFilterScreen()
+        view.setSortOrder(sortOrder)
+        updateFilterChipCount()
+        if (dropdownItems.isNotEmpty()) {
+            view.showCategories(dropdownItems)
+            selectedCategoryItem()?.let { view.setSelectedCategory(it) }
+        } else {
+            loadCategories()
         }
 
+        subscriptions += view.contentFilterClicks().subscribe {
+            openFilterSheet()
+        }
+        subscriptions += view.filterClicks().subscribe {
+            openFilterSheet()
+        }
+        subscriptions += view.filterApplied().subscribe { selection ->
+            onFiltersApplied(selection)
+        }
+        subscriptions += view.categorySelectedClicks().subscribe { categoryId ->
+            onCategorySelected(categoryId)
+        }
+        subscriptions += view.sortOrderClicks().subscribe { order ->
+            onSortOrderSelected(order)
+        }
         subscriptions += view.navigationClicks().subscribe {
             onBackPressed()
         }
@@ -147,6 +187,9 @@ class SearchPresenterImpl(
         subscriptions += view.tagSuggestionClicks().subscribe { tag ->
             analytics.trackEvent("search-tag-suggestion")
             addTag(tag)
+        }
+        subscriptions += view.tagLongClicks().subscribe { tag ->
+            router?.openBlockTagDialog(tag)
         }
         subscriptions += view.customTagClicks().subscribe { tag ->
             analytics.trackEvent("search-tag-custom")
@@ -206,6 +249,8 @@ class SearchPresenterImpl(
         searchDisposable = null
         pageDisposable?.dispose()
         pageDisposable = null
+        metaFilterDisposable?.dispose()
+        metaFilterDisposable = null
         subscriptions.clear()
         this.view = null
     }
@@ -220,31 +265,157 @@ class SearchPresenterImpl(
     }
 
     override fun saveState() = Bundle().apply {
+        putParcelableArrayList(KEY_RAW_APPS, ArrayList(rawEntities))
+        putBoolean(KEY_HAS_MORE_RAW, hasMoreRaw)
         putParcelableArrayList(KEY_APPS, items?.let { ArrayList(it) })
         putBoolean(KEY_ERROR, isError)
         putString(KEY_QUERY, query)
         putStringArrayList(KEY_TAGS, ArrayList(tags))
+        putParcelable(KEY_CATEGORY, category)
+        putParcelableArrayList(KEY_DROPDOWN_ITEMS, ArrayList(dropdownItems))
+        putBoolean(KEY_OPEN_SOURCE, openSource)
+        putBoolean(KEY_EXCLUSIVE, exclusive)
+        putBoolean(KEY_HIDE_SUSPICIOUS, hideSuspicious)
+        putBoolean(KEY_HIDE_MALWARE, hideMalware)
+        putString(KEY_SORT_ORDER, sortOrder.name)
         popularTags?.let { putStringArrayList(KEY_POPULAR_TAGS, ArrayList(it)) }
         putInt(KEY_POPULAR_TAGS_SHOWN, popularTagsShown)
-        // The history itself is on disk, only how much of it was asked
-        // for is worth carrying across a rotation.
         putInt(KEY_HISTORY_SHOWN, historyShown)
         putParcelableArrayList(KEY_CONTENT_FILTER, ArrayList(contentFilter))
     }
 
     override fun invalidateSearch() {
+        rawEntities.clear()
+        hasMoreRaw = false
         items = null
         isError = false
         if (hasCriteria) performSearch() else showPlaceholder()
     }
 
-    /**
-     * A tag arrives the same way from wherever it was offered. The text
-     * it was picked out of has done its job by then, so it gives way to
-     * the tag: keeping both would narrow the search to apps that carry
-     * the tag *and* mention the word, which is not what picking a
-     * suggestion means.
-     */
+    override fun onBlockedTagToggled(tag: String, blocked: Boolean) {
+        view?.showTagBlockedMessage(tag, blocked)
+        updateFilterChipCount()
+        bindTags()
+        if (hasCriteria && rawEntities.isNotEmpty()) {
+            applyFiltersAndBind(scrollToTop = false)
+        }
+    }
+
+    private fun loadCategories() {
+        subscriptions += categoriesInteractor.getCategories()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { categories -> onCategoriesLoaded(categories) },
+                { logDebug("Search categories unavailable: ${it.javaClass.simpleName}") },
+            )
+    }
+
+    private fun onCategoriesLoaded(categories: List<Category>) {
+        val categoryItems = categories.map { categoryConverter.convert(it) }.sortedBy { it.title }
+        dropdownItems = dropdownItemConverter.convert(categoryItems)
+        view?.showCategories(dropdownItems)
+        selectedCategoryItem()?.let { view?.setSelectedCategory(it) }
+    }
+
+    private fun selectedCategoryItem(): CategoryDropdownItem? =
+        dropdownItems.find { it.id == (category?.id ?: 0) } ?: dropdownItems.firstOrNull()
+
+    private fun onCategorySelected(categoryId: Int) {
+        if (categoryId == (category?.id ?: 0)) return
+        val item = dropdownItems.find { it.id == categoryId } ?: return
+        category = if (categoryId == 0) {
+            analytics.trackEvent("search-category-cleared")
+            null
+        } else {
+            analytics.trackEvent("search-category-selected")
+            CategoryItem(id = item.id, title = item.title, icon = item.iconSvg ?: "")
+        }
+        view?.setSelectedCategory(item)
+        if (hasCriteria && rawEntities.isNotEmpty()) {
+            applyFiltersAndBind(scrollToTop = true)
+        }
+    }
+
+    private fun onSortOrderSelected(order: SearchSortOrder) {
+        if (order == sortOrder) return
+        sortOrder = order
+        view?.setSortOrder(order)
+        analytics.trackEvent("search-sort-${order.name.lowercase()}")
+        if (hasCriteria && rawEntities.isNotEmpty()) {
+            applyFiltersAndBind(scrollToTop = true)
+        }
+    }
+
+    private fun openFilterSheet() {
+        view?.openFilterSheet(
+            openSource = openSource,
+            exclusive = exclusive,
+            hideSuspicious = hideSuspicious,
+            hideMalware = hideMalware,
+        )
+        subscriptions += searchInteractor.loadContentFilter()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { data -> view?.showSheetContentFilter(data) },
+                { view?.showSheetContentFilterUnavailable() },
+            )
+    }
+
+    private fun onFiltersApplied(selection: StoreFilterSelection) {
+        val localChanged = selection.openSource != openSource ||
+            selection.exclusive != exclusive ||
+            selection.hideSuspicious != hideSuspicious ||
+            selection.hideMalware != hideMalware ||
+            selection.blockedTagsChanged
+
+        openSource = selection.openSource
+        exclusive = selection.exclusive
+        hideSuspicious = selection.hideSuspicious
+        hideMalware = selection.hideMalware
+        preferences.setHideSuspicious(hideSuspicious)
+        preferences.setHideMalware(hideMalware)
+        updateFilterChipCount()
+        bindTags()
+
+        val contentCodes = selection.hiddenContentCodes
+        if (contentCodes != null) {
+            subscriptions += searchInteractor.saveContentFilter(contentCodes)
+                .observeOn(schedulers.mainThread())
+                .subscribe(
+                    {
+                        if (hasCriteria) {
+                            view?.scrollToTop()
+                            invalidateSearch()
+                        }
+                    },
+                    {
+                        view?.showContentFilterSaveError()
+                        if (localChanged && hasCriteria) {
+                            applyFiltersAndBind(scrollToTop = true)
+                        }
+                    },
+                )
+        } else if (localChanged && hasCriteria && rawEntities.isNotEmpty()) {
+            applyFiltersAndBind(scrollToTop = true)
+        }
+    }
+
+    private fun updateFilterChipCount() {
+        var count = 0
+        if (openSource) count++
+        if (exclusive) count++
+        if (hideSuspicious) count++
+        if (hideMalware) count++
+        count += preferences.getBlockedTags().size
+        val contentCount = if (contentFilter.isNotEmpty()) {
+            contentFilter.size
+        } else {
+            preferences.getLocalContentFilter().size
+        }
+        count += contentCount
+        view?.setActiveFilterCount(count)
+    }
+
     private fun addTag(tag: String) {
         if (tags.any { it.equals(tag, ignoreCase = true) }) return
         tags = tags + tag
@@ -255,12 +426,6 @@ class SearchPresenterImpl(
         onCriteriaChanged()
     }
 
-    /**
-     * Results are somewhere the visitor got to, not somewhere they
-     * arrived from, so backing out of them is a step of its own: the
-     * criteria go first and the screen only after that. Otherwise the
-     * way back from a result is out of search altogether.
-     */
     override fun onBackPressed() {
         if (!hasCriteria) {
             router?.leaveScreen()
@@ -273,38 +438,28 @@ class SearchPresenterImpl(
         onCriteriaChanged()
     }
 
-    /** The one funnel: whatever changed the criteria, this decides what happens next. */
     private fun onCriteriaChanged(debounce: Boolean = false) {
         bindTags()
         router?.setBackCallbackEnabled(hasCriteria)
         if (hasCriteria) performSearch(if (debounce) DEBOUNCE_DELAY_MS else 0L) else showPlaceholder()
     }
 
-    /**
-     * The filter row and the placeholder's tag cloud say the same two
-     * things — what is applied, and what the catalog offers — so they
-     * are decided in one place.
-     */
     private fun bindTags() {
         val view = this.view ?: return
-        val available = popularTags.orEmpty().filterNot { isSelected(it) }
+        val blocked = preferences.getBlockedTags()
+        val available = popularTags.orEmpty().filterNot { tag ->
+            isSelected(tag) || normalizeBlockedTag(tag) in blocked
+        }
         val text = normalizeTag(query)
         val suggestions = when {
-            // On the placeholder the cloud below already offers these.
             !hasCriteria -> emptyList()
             text.isEmpty() -> available
             else -> available
                 .filter { it.contains(text, ignoreCase = true) }
-                // A tag the text starts is a likelier match than one it
-                // merely occurs in; popularity orders the rest.
                 .sortedBy { if (it.startsWith(text, ignoreCase = true)) 0 else 1 }
         }.take(SUGGESTIONS_COUNT)
-        // Suggestions are only the head of the vocabulary, so text that
-        // matches nothing known is still worth offering as a tag.
         val custom = text.takeIf { it.isNotEmpty() && !isKnownTag(it) }
         view.showTags(selected = tags, suggestions = suggestions, custom = custom)
-        // The cloud is browsed, not searched: a screenful at a time, and
-        // the rest of the vocabulary only if it is asked for.
         val popular = available.take(popularTagsShown)
         view.showPopularTags(popular, hasMore = available.size > popular.size)
     }
@@ -312,25 +467,22 @@ class SearchPresenterImpl(
     private fun isSelected(tag: String): Boolean =
         tags.any { it.equals(tag, ignoreCase = true) }
 
-    /** Applied or on offer — either way, not a tag to invent. */
     private fun isKnownTag(tag: String): Boolean =
         isSelected(tag) || popularTags.orEmpty().any { it.equals(tag, ignoreCase = true) }
 
-    /**
-     * Tags reach the API comma-separated and in lower case, so that is
-     * the shape a hand-typed one is offered in — commas and stray
-     * spacing would otherwise arrive as a tag nothing can carry.
-     */
     private fun normalizeTag(raw: String): String =
         raw.replace(TAG_SEPARATORS, " ").trim().lowercase()
 
     private fun performSearch(delayMillis: Long = 0L) {
         searchDisposable?.dispose()
         pageDisposable?.dispose()
+        metaFilterDisposable?.dispose()
         if (!hasCriteria) {
             showPlaceholder()
             return
         }
+        rawEntities.clear()
+        hasMoreRaw = false
         items = null
         isError = false
         val criteria = SearchHistoryEntry(query.trim(), tags.toList())
@@ -388,31 +540,89 @@ class SearchPresenterImpl(
         isError = false
         contentFilter = page.contentFilter
         view?.showContentFilter(page.contentFilter)
-        val newItems = page.entries
-            .map { appConverter.convert(it) }
-            .toList()
-            .apply { if (isNotEmpty()) last().hasMore = true }
-
-        this.items = if (isNewSearch) {
-            newItems
+        updateFilterChipCount()
+        hasMoreRaw = page.entries.isNotEmpty()
+        if (isNewSearch) {
+            rawEntities = page.entries.toMutableList()
         } else {
-            this.items
-                ?.apply { if (isNotEmpty()) last().hasProgress = false }
-                ?.plus(newItems) ?: newItems
+            val knownIds = rawEntities.mapTo(mutableSetOf()) { it.appId }
+            rawEntities.addAll(page.entries.filter { knownIds.add(it.appId) })
         }
-        bindItems(scrollToTop = isNewSearch)
+        applyFiltersAndBind(scrollToTop = isNewSearch)
     }
 
-    /**
-     * [scrollToTop] only for a result set that replaces the previous
-     * one. Paging appends to what is on screen, and a restored state
-     * keeps the position the list was left at.
-     */
+    private fun applyFiltersAndBind(scrollToTop: Boolean) {
+        metaFilterDisposable?.dispose()
+        val selectedCategoryId = category?.id
+        val localFiltered = rawEntities.filter { entity ->
+            (selectedCategoryId == null || selectedCategoryId == 0 || entity.category?.id == selectedCategoryId) &&
+                (!openSource || !entity.sourceUrl.isNullOrBlank()) &&
+                (!exclusive || entity.exclusive)
+        }
+        val blockedTags = preferences.getBlockedTags()
+        val localContentCodes = if (contentFilter.isEmpty()) {
+            preferences.getLocalContentFilter()
+        } else {
+            emptySet()
+        }
+        val needsMetaFilter = hideSuspicious || hideMalware || blockedTags.isNotEmpty() || localContentCodes.isNotEmpty()
+        if (localFiltered.isEmpty() || !needsMetaFilter) {
+            finishBind(sortEntities(localFiltered), scrollToTop)
+            return
+        }
+        val indexed = localFiltered.withIndex().toList()
+        metaFilterDisposable = Observable.fromIterable(indexed)
+            .flatMap({ item ->
+                searchInteractor.getAppMetaSummary(item.value.appId, item.value.ref)
+                    .map { summary -> Pair(item, summary) }
+                    .toObservable()
+            }, META_CHECK_CONCURRENCY)
+            .toList()
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { results ->
+                    val kept = results
+                        .sortedBy { it.first.index }
+                        .filter { (_, summary) ->
+                            AppMetaFilterCache.shouldKeep(
+                                summary = summary,
+                                hideSuspicious = hideSuspicious,
+                                hideMalware = hideMalware,
+                                blockedTags = blockedTags,
+                                localHiddenContentCodes = localContentCodes,
+                            )
+                        }
+                        .map { it.first.value }
+                    finishBind(sortEntities(kept), scrollToTop)
+                },
+                {
+                    finishBind(sortEntities(localFiltered), scrollToTop)
+                },
+            )
+    }
+
+    private fun sortEntities(entities: List<AppEntity>): List<AppEntity> = when (sortOrder) {
+        SearchSortOrder.LAST_UPDATE -> entities.sortedByDescending { it.time }
+        SearchSortOrder.DOWNLOADS -> entities.sortedByDescending { it.downloads }
+        SearchSortOrder.RATING -> entities.sortedByDescending { it.rating }
+        SearchSortOrder.SIZE -> entities.sortedByDescending { it.size }
+    }
+
+    private fun finishBind(entities: List<AppEntity>, scrollToTop: Boolean) {
+        val mapped = entities
+            .map { appConverter.convert(it) }
+            .apply {
+                if (isNotEmpty() && hasMoreRaw) {
+                    last().hasMore = true
+                }
+            }
+        this.items = mapped
+        bindItems(scrollToTop = scrollToTop)
+    }
+
     private fun bindItems(scrollToTop: Boolean = false) {
         val items = this.items
         if (items.isNullOrEmpty()) {
-            // Nothing matched the criteria — that is a result, not an
-            // invitation to browse tags, so no suggestions here.
             view?.showEmptyResult()
             return
         }
@@ -430,21 +640,18 @@ class SearchPresenterImpl(
         }
     }
 
-    /** Nothing asked for yet — offer the catalog's own tags as a way in. */
     private fun showPlaceholder() {
         searchDisposable?.dispose()
         pageDisposable?.dispose()
+        metaFilterDisposable?.dispose()
         isError = false
+        rawEntities.clear()
+        hasMoreRaw = false
         items = null
         view?.showPlaceholder()
         loadPopularTags()
     }
 
-    /**
-     * The catalog's vocabulary, fetched once. It feeds the suggestions
-     * next to the query as much as the placeholder, so it is not tied to
-     * either of them being on screen.
-     */
     private fun loadPopularTags() {
         if (popularTags != null || isLoadingPopularTags) return
         isLoadingPopularTags = true
@@ -456,15 +663,10 @@ class SearchPresenterImpl(
                     popularTags = loadedTags
                     bindTags()
                 },
-                {
-                    // Suggestions are a convenience; failing to load them
-                    // leaves a plain placeholder rather than an error,
-                    // and hand-typed tags still work without them.
-                }
+                { }
             )
     }
 
-    /** A remembered search is restored whole — the text and the tags it was made of. */
     private fun applyHistoryItem(item: SearchHistoryItem) {
         query = item.query
         tags = item.tags
@@ -477,10 +679,6 @@ class SearchPresenterImpl(
         view?.showHistory(shown.map { it.toItem() }, hasMore = history.size > shown.size)
     }
 
-    /**
-     * A search made of tags alone is those tags, so on its row they
-     * lead rather than trail a line with nothing above it.
-     */
     private fun SearchHistoryEntry.toItem(): SearchHistoryItem {
         val joined = tags.joinToString(separator = ", ")
         return SearchHistoryItem(
@@ -493,12 +691,6 @@ class SearchPresenterImpl(
 
     private fun SearchHistoryItem.toEntry() = SearchHistoryEntry(query, tags)
 
-    /**
-     * Reading and writing the history both answer with what it now
-     * holds, so both end up on screen the same way. Like the tag
-     * suggestions it is a convenience: a file that cannot be read or
-     * written leaves the screen working without it.
-     */
     private fun bindHistoryFrom(source: Observable<List<SearchHistoryEntry>>) {
         subscriptions += source
             .observeOn(schedulers.mainThread())
@@ -518,44 +710,39 @@ class SearchPresenterImpl(
 
     override fun onItemClick(item: Item) {
         val app = items?.find { it.id == item.id } ?: return
-        // Opening something out of the results is what a search was for.
         rememberActions.onNext(Unit)
         router?.openAppScreen(app.appId, app.title)
     }
 
     override fun onLoadMore(item: Item) {
-        val offset = items?.size ?: return
-        loadMore(offset)
+        if (!hasMoreRaw) return
+        loadMore(rawEntities.size)
     }
 
 }
 
+private const val KEY_RAW_APPS = "raw_apps"
+private const val KEY_HAS_MORE_RAW = "has_more_raw"
 private const val KEY_APPS = "apps"
 private const val KEY_CONTENT_FILTER = "content_filter"
 private const val KEY_ERROR = "error"
 private const val KEY_QUERY = "query"
 private const val KEY_TAGS = "tags"
+private const val KEY_CATEGORY = "category"
+private const val KEY_DROPDOWN_ITEMS = "dropdown_items"
+private const val KEY_OPEN_SOURCE = "open_source"
+private const val KEY_EXCLUSIVE = "exclusive"
+private const val KEY_HIDE_SUSPICIOUS = "hide_suspicious"
+private const val KEY_HIDE_MALWARE = "hide_malware"
+private const val KEY_SORT_ORDER = "sort_order"
 private const val KEY_POPULAR_TAGS = "popular_tags"
 private const val KEY_POPULAR_TAGS_SHOWN = "popular_tags_shown"
 private const val KEY_HISTORY_SHOWN = "history_shown"
 private const val DEBOUNCE_DELAY_MS = 500L
-
-// Long enough that a query typed through is remembered as the query and
-// not as the letters on the way to it.
 private const val HISTORY_DELAY_MS = 4000L
-
-// A few rows sit above the popular tags without pushing them off the
-// placeholder, and the rest of the history is there for the asking.
 private const val HISTORY_PAGE = 4
 private const val HISTORY_PAGE_MORE = 8
-
-// About a screenful of chips, so that asking for more is answered with
-// more to look at rather than with a line or two appearing.
 private const val POPULAR_TAGS_PAGE = 30
-
-// The row next to the query scrolls, but it is still a row: past a
-// handful of suggestions nobody reads them, they just get in the way of
-// the tags already applied.
 private const val SUGGESTIONS_COUNT = 8
-
+private const val META_CHECK_CONCURRENCY = 4
 private val TAG_SEPARATORS = Regex("[,\\s]+")

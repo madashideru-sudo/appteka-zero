@@ -32,6 +32,9 @@ import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
 import com.tomclaw.appsend.core.permissions.CapabilityHintResolver
+import com.tomclaw.appsend.screen.details.adapter.abi.AbiItemViewHolder
+import com.tomclaw.appsend.screen.details.adapter.languages.LanguagesItemViewHolder
+import com.tomclaw.appsend.screen.details.adapter.permissions.PermissionsItemViewHolder
 import com.tomclaw.appsend.screen.details.adapter.play.PlaySecurityStatus
 import com.tomclaw.appsend.dto.RejectionReason
 import com.tomclaw.appsend.uikit.reasons.ReasonsAdapter
@@ -59,6 +62,11 @@ interface DetailsView {
     fun showSecurityInfoDialog(status: PlaySecurityStatus, score: Int?)
 
     fun showDownloadsInfoDialog(info: DownloadsInfoDialogData)
+
+    fun showMoreDetailsSheet(
+        data: MoreDetailsData,
+        onPermissionsClick: (List<String>) -> Unit,
+    ) {}
 
     fun showDeclineReasonDialog(reasons: List<RejectionReason>)
 
@@ -167,6 +175,15 @@ data class EditionHeader(
     val summary: String,
     val installed: Boolean,
 ) : VersionsEntry
+
+data class MoreDetailsData(
+    val checksum: String?,
+    val abiNames: List<String>,
+    val abiCompatibilityText: String,
+    val isAbiCompatible: Boolean,
+    val languages: List<String>,
+    val permissions: List<String>,
+)
 
 data class DownloadsShareItem(
     val label: String,
@@ -812,6 +829,89 @@ class DetailsViewImpl(
     override fun securityDownloadConfirmClicks(): Observable<Unit> = securityDownloadConfirmRelay
 
     override fun abiDownloadConfirmClicks(): Observable<Unit> = abiDownloadConfirmRelay
+
+    override fun showMoreDetailsSheet(
+        data: MoreDetailsData,
+        onPermissionsClick: (List<String>) -> Unit,
+    ) {
+        dialog?.dismiss()
+        val sheetDialog = BottomSheetDialog(context)
+        val sheet = LayoutInflater.from(context).inflate(R.layout.bottom_sheet_more_details, null)
+
+        val checksumContainer: View = sheet.findViewById(R.id.more_checksum_container)
+        val checksumValue: TextView = sheet.findViewById(R.id.more_checksum_value)
+        if (!data.checksum.isNullOrBlank()) {
+            checksumContainer.isVisible = true
+            checksumValue.text = data.checksum
+        } else {
+            checksumContainer.isVisible = false
+        }
+
+        val abiBlock: View = sheet.findViewById(R.id.more_abi_block)
+        if (data.abiNames.isNotEmpty()) {
+            abiBlock.isVisible = true
+            val abiHolder = AbiItemViewHolder(abiBlock)
+            abiHolder.showArchitectures(data.abiNames)
+            abiHolder.showCompatibility(data.abiCompatibilityText, data.isAbiCompatible)
+        } else {
+            abiBlock.isVisible = false
+        }
+
+        val languagesBlock: View = sheet.findViewById(R.id.more_languages_block)
+        if (data.languages.isNotEmpty()) {
+            languagesBlock.isVisible = true
+            val langHolder = LanguagesItemViewHolder(languagesBlock)
+            langHolder.showLanguages(data.languages)
+        } else {
+            languagesBlock.isVisible = false
+        }
+
+        val permissionsBlock: View = sheet.findViewById(R.id.more_permissions_block)
+        if (data.permissions.isNotEmpty()) {
+            permissionsBlock.isVisible = true
+            var hasNetwork = false
+            var hasCalls = false
+            var hasSms = false
+            var hasStorage = false
+            var hasLocation = false
+            var otherCount = 0
+            data.permissions.forEach { perm ->
+                val upper = perm.uppercase()
+                when {
+                    upper.contains("NETWORK") -> hasNetwork = true
+                    upper.contains("CALL") -> hasCalls = true
+                    upper.contains("SMS") -> hasSms = true
+                    upper.contains("STORAGE") -> hasStorage = true
+                    upper.contains("LOCATION") -> hasLocation = true
+                    else -> otherCount++
+                }
+            }
+            val otherText = if (otherCount > 0) {
+                context.resources.getQuantityString(R.plurals.other_access, otherCount, otherCount)
+            } else {
+                null
+            }
+            val permHolder = PermissionsItemViewHolder(permissionsBlock)
+            permHolder.showAccess(
+                network = hasNetwork,
+                calls = hasCalls,
+                sms = hasSms,
+                storage = hasStorage,
+                location = hasLocation,
+                otherText = otherText,
+            )
+            permHolder.setOnClickListener {
+                sheetDialog.dismiss()
+                onPermissionsClick(data.permissions)
+            }
+        } else {
+            permissionsBlock.isVisible = false
+        }
+
+        dialog = sheetDialog
+        sheetDialog.setContentView(sheet)
+        sheetDialog.show()
+    }
 
     override fun onDismiss() {
         toolbar.dismissOverflowPopupMenu()

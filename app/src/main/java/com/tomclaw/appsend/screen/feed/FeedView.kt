@@ -36,6 +36,8 @@ interface FeedView {
 
     fun showToolbar()
 
+    fun setGlobalFeedTitle() {}
+
     fun hideToolbar()
 
     fun contentUpdated()
@@ -139,6 +141,10 @@ class FeedViewImpl(
 
     override fun showToolbar() {
         appBar.show()
+    }
+
+    override fun setGlobalFeedTitle() {
+        toolbar.setTitle(R.string.tab_feed)
     }
 
     /** See ProfileView.hideToolbar — the bar hides, not the toolbar. */

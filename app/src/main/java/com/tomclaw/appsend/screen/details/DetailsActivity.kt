@@ -39,7 +39,10 @@ import com.tomclaw.appsend.screen.permissions.createPermissionsActivityIntent
 import com.tomclaw.appsend.screen.profile.createProfileActivityIntent
 import com.tomclaw.appsend.screen.rate.createRateActivityIntent
 import com.tomclaw.appsend.screen.ratings.createRatingsActivityIntent
+import com.google.android.material.snackbar.Snackbar
 import com.tomclaw.appsend.screen.search.createSearchActivityIntent
+import com.tomclaw.appsend.screen.store.BlockedTagsDialog
+import com.tomclaw.appsend.screen.store.StorePreferencesProviderImpl
 import com.tomclaw.appsend.screen.restrict.createUnlinkActivityIntent
 import com.tomclaw.appsend.screen.restrict.createUnpublishActivityIntent
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
@@ -97,6 +100,7 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
     private var pendingStoragePermissionCallback: (() -> Unit)? = null
     private var pendingDeletePackageCallback: ((Boolean) -> Unit)? = null
     private var pendingDeletePackageName: String? = null
+    private var detailsAdapter: SimpleRecyclerAdapter? = null
 
     private val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -170,6 +174,7 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         setContentView(R.layout.details_activity)
 
         val adapter = SimpleRecyclerAdapter(adapterPresenter, binder)
+        detailsAdapter = adapter
         val view = DetailsViewImpl(this, window.decorView, preferences, adapter)
 
         presenter.attachView(view)
@@ -450,6 +455,15 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         val intent = createSearchActivityIntent(context = this, tags = listOf(tag))
         startActivity(intent)
         analytics.trackEvent("details-open-tag")
+    }
+
+    override fun openBlockTagDialog(tag: String) {
+        val storePrefs = StorePreferencesProviderImpl(this)
+        BlockedTagsDialog.showToggleTagDialog(this, storePrefs, tag) { blocked, normalizedTag ->
+            detailsAdapter?.notifyDataSetChanged()
+            val resId = if (blocked) R.string.tag_blocked_snackbar else R.string.tag_unblocked_snackbar
+            Snackbar.make(window.decorView, getString(resId, normalizedTag), Snackbar.LENGTH_SHORT).show()
+        }
     }
 
     override fun openGooglePlay(packageName: String) {

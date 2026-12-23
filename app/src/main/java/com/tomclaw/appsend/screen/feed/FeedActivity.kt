@@ -11,15 +11,15 @@ class FeedActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val userId = intent.getIntExtra(EXTRA_USER_ID, 0)
 
-        if (userId == 0) {
-            throw IllegalArgumentException("user ID must be provided")
-        }
-
         super.onCreate(savedInstanceState)
         setContentView(R.layout.feed_activity)
 
         if (savedInstanceState == null) {
-            val fragment = createFeedFragment(userId, withToolbar = true)
+            val fragment = if (userId == 0) {
+                createFeedFragment(withToolbar = true)
+            } else {
+                createFeedFragment(userId, withToolbar = true)
+            }
             supportFragmentManager
                 .beginTransaction()
                 .replace(R.id.feed_fragment, fragment)

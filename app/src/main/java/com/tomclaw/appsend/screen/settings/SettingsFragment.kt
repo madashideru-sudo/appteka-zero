@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceManager
@@ -43,6 +44,8 @@ import com.tomclaw.appsend.download.ApkStorage
 import com.tomclaw.appsend.install.InstallMethodType
 import com.tomclaw.appsend.install.InstallPreferences
 import com.tomclaw.appsend.screen.settings.di.SettingsModule
+import com.tomclaw.appsend.screen.store.BlockedTagsDialog
+import com.tomclaw.appsend.screen.store.StorePreferencesProviderImpl
 import com.tomclaw.appsend.util.ThemeManager
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers
 import io.reactivex.rxjava3.disposables.Disposable
@@ -95,8 +98,10 @@ class SettingsFragment : PreferenceFragmentCompat(),
         setupThemePreference()
         setupDynamicColorsPreference()
         setupSeedColorPreference()
+        setupLanguagePreference()
         setupSortOrderPreference()
         setupInstallMethodPreference()
+        setupBlockedTagsPreference()
         setupClearCachePreference()
         setupProxyPreferences()
     }
@@ -139,6 +144,76 @@ class SettingsFragment : PreferenceFragmentCompat(),
         )
     }
 
+    private fun setupLanguagePreference() {
+        findPreference<Preference>(getString(R.string.pref_language))?.let { pref ->
+            updateLanguageSummary(pref)
+            pref.setOnPreferenceClickListener {
+                showLanguageDialog(pref)
+                true
+            }
+        }
+    }
+
+    private fun getLanguageEntries(): List<Pair<String, String>> = listOf(
+        "" to getString(R.string.language_system),
+        "ar" to "العربية",
+        "en" to "English",
+        "es" to "Español",
+        "fa" to "فارسی",
+        "hi" to "हिन्दी",
+        "it" to "Italiano",
+        "ku" to "کوردی",
+        "nl" to "Nederlands",
+        "pt-BR" to "Português (Brasil)",
+        "ru" to "Русский",
+        "uz" to "Oʻzbek",
+        "vi" to "Tiếng Việt",
+        "zh" to "中文",
+    )
+
+    private fun findCurrentLanguageIndex(entries: List<Pair<String, String>>): Int {
+        val appLocales = AppCompatDelegate.getApplicationLocales()
+        if (appLocales.isEmpty) return 0
+        val currentTag = appLocales.toLanguageTags().split(",").firstOrNull().orEmpty()
+        if (currentTag.isEmpty()) return 0
+        val exact = entries.indexOfFirst { it.first.equals(currentTag, ignoreCase = true) }
+        if (exact >= 0) return exact
+        val base = currentTag.substringBefore('-')
+        val byBase = entries.indexOfFirst {
+            it.first.isNotEmpty() && it.first.substringBefore('-').equals(base, ignoreCase = true)
+        }
+        return if (byBase >= 0) byBase else 0
+    }
+
+    private fun updateLanguageSummary(pref: Preference) {
+        val entries = getLanguageEntries()
+        val index = findCurrentLanguageIndex(entries)
+        pref.summary = entries[index].second
+    }
+
+    private fun showLanguageDialog(pref: Preference) {
+        val entries = getLanguageEntries()
+        val labels = entries.map { it.second }.toTypedArray()
+        val currentIndex = findCurrentLanguageIndex(entries)
+        MaterialAlertDialogBuilder(requireActivity())
+            .setTitle(R.string.language_dialog_title)
+            .setSingleChoiceItems(labels, currentIndex) { d, which ->
+                d.dismiss()
+                if (which != currentIndex) {
+                    val tag = entries[which].first
+                    val locales = if (tag.isEmpty()) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(tag)
+                    }
+                    AppCompatDelegate.setApplicationLocales(locales)
+                    updateLanguageSummary(pref)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     private fun setupSortOrderPreference() {
         findPreference<Preference>(getString(R.string.pref_sort_order))?.let { pref ->
             pref.setOnPreferenceClickListener {
@@ -171,6 +246,28 @@ class SettingsFragment : PreferenceFragmentCompat(),
                 d.dismiss()
             }
             .show()
+    }
+
+    private fun setupBlockedTagsPreference() {
+        findPreference<Preference>(getString(R.string.pref_blocked_tags))?.let { pref ->
+            updateBlockedTagsSummary(pref)
+            pref.setOnPreferenceClickListener {
+                val storePrefs = StorePreferencesProviderImpl(requireContext())
+                BlockedTagsDialog.showManageDialog(requireContext(), storePrefs) {
+                    updateBlockedTagsSummary(pref)
+                }
+                true
+            }
+        }
+    }
+
+    private fun updateBlockedTagsSummary(pref: Preference) {
+        val blocked = StorePreferencesProviderImpl(requireContext()).getBlockedTags()
+        pref.summary = if (blocked.isEmpty()) {
+            getString(R.string.blocked_tags_none)
+        } else {
+            getString(R.string.blocked_tags_count, blocked.size)
+        }
     }
 
     private fun setupClearCachePreference() {
@@ -355,6 +452,9 @@ class SettingsFragment : PreferenceFragmentCompat(),
 
     override fun onResume() {
         super.onResume()
+        findPreference<Preference>(getString(R.string.pref_blocked_tags))?.let {
+            updateBlockedTagsSummary(it)
+        }
         PreferenceManager.getDefaultSharedPreferences(requireContext())
             .registerOnSharedPreferenceChangeListener(this)
     }

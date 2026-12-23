@@ -37,6 +37,8 @@ import com.tomclaw.appsend.screen.profile.adapter.reviews.ReviewsItemPresenter
 import com.tomclaw.appsend.screen.profile.adapter.moderation.ModerationItemBlueprint
 import com.tomclaw.appsend.screen.profile.adapter.moderation.ModerationItemPresenter
 import com.tomclaw.appsend.screen.profile.adapter.unauthorized.UnauthorizedItemBlueprint
+import com.tomclaw.appsend.screen.profile.adapter.local_shelf.LocalShelfItemBlueprint
+import com.tomclaw.appsend.screen.profile.adapter.local_shelf.LocalShelfItemPresenter
 import com.tomclaw.appsend.screen.profile.adapter.unauthorized.UnauthorizedItemPresenter
 import com.tomclaw.appsend.screen.profile.adapter.uploads.UploadsItemBlueprint
 import com.tomclaw.appsend.screen.profile.adapter.uploads.UploadsItemPresenter
@@ -66,7 +68,8 @@ class ProfileModule(
         moderationProvider: ModerationProvider,
         capabilitiesProvider: UserCapabilitiesProvider,
         @Named(PROFILE_ADAPTER_PRESENTER) adapterPresenter: Lazy<AdapterPresenter>,
-        schedulers: SchedulersFactory
+        schedulers: SchedulersFactory,
+        context: Context
     ): ProfilePresenter = ProfilePresenterImpl(
         userId,
         withToolbar,
@@ -76,7 +79,8 @@ class ProfileModule(
         capabilitiesProvider,
         adapterPresenter,
         schedulers,
-        state
+        state,
+        context
     )
 
     @Provides
@@ -265,6 +269,19 @@ class ProfileModule(
     internal fun provideUnauthorizedItemPresenter(
         presenter: ProfilePresenter,
     ) = UnauthorizedItemPresenter(presenter)
+
+    @Provides
+    @IntoSet
+    @PerFragment
+    internal fun provideLocalShelfItemBlueprint(
+        presenter: LocalShelfItemPresenter
+    ): ItemBlueprint<*, *> = LocalShelfItemBlueprint(presenter)
+
+    @Provides
+    @PerFragment
+    internal fun provideLocalShelfItemPresenter(
+        presenter: ProfilePresenter,
+    ) = LocalShelfItemPresenter(presenter)
 
     @Provides
     @IntoSet

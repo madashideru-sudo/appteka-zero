@@ -2,22 +2,27 @@ package com.tomclaw.appsend.screen.home
 
 import android.view.MenuItem
 import android.view.View
+import androidx.appcompat.widget.TooltipCompat
+import android.view.ViewGroup
 import android.widget.Button
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.annotation.OptIn
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import com.google.android.material.badge.BadgeDrawable
 import com.google.android.material.badge.BadgeUtils
 import com.google.android.material.badge.ExperimentalBadgeUtils
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.core.permissions.Capability
 import com.tomclaw.appsend.core.permissions.CapabilityHintResolver
-import com.tomclaw.appsend.util.applyBottomInsets
 import com.tomclaw.appsend.util.applyBottomInsetsAsMargin
 import com.tomclaw.appsend.util.applyBottomMarginForView
 import com.tomclaw.appsend.util.clicks
@@ -62,8 +67,6 @@ interface HomeView {
     fun showUpdateBlock()
 
     fun hideUpdateBlock()
-
-    fun showUploadButton()
 
     fun showPostButton()
 
@@ -119,16 +122,16 @@ interface HomeView {
 
 }
 
-class HomeViewImpl(view: View) : HomeView {
-
-    private val context = view.context
+class HomeViewImpl(
+    private val context: android.content.Context,
+    view: View,
+) : HomeView {
     private val coordinator: View = view.findViewById(R.id.coordinator)
     private val toolbar: Toolbar = view.findViewById(R.id.toolbar)
     private val storeFilters: View = view.findViewById(R.id.store_filters)
     private val updateBlock: View = view.findViewById(R.id.update_block)
     private val frameLayout: View = view.findViewById(R.id.frame)
     private val bottomNavigation: BottomNavigationView = view.findViewById(R.id.bottom_navigation)
-    private val uploadButton: FloatingActionButton = view.findViewById(R.id.fab_upload)
     private val postButton: FloatingActionButton = view.findViewById(R.id.fab_post)
     private val createChatButton: FloatingActionButton = view.findViewById(R.id.fab_create_chat)
     private val updateButton: Button = view.findViewById(R.id.update)
@@ -136,7 +139,10 @@ class HomeViewImpl(view: View) : HomeView {
 
     private var installedUpdatesBadge: BadgeDrawable? = null
     private var installedUpdatesCount: Int = 0
+    private var feedBadge: BadgeDrawable? = null
+    private var feedCount: Int = 0
     private var currentToolbarMode: ToolbarMode = ToolbarMode.NONE
+    private var bottomSystemInset: Int = 0
 
     private val storeRelay = PublishRelay.create<Unit>()
     private val feedRelay = PublishRelay.create<Unit>()
@@ -177,7 +183,6 @@ class HomeViewImpl(view: View) : HomeView {
         bottomNavigation.setOnItemSelectedListener { item: MenuItem ->
             when (item.itemId) {
                 R.id.nav_store -> storeRelay.accept(Unit)
-                R.id.nav_feed -> feedRelay.accept(Unit)
                 R.id.nav_discuss -> discussRelay.accept(Unit)
                 R.id.nav_profile -> profileRelay.accept(Unit)
             }
@@ -186,7 +191,6 @@ class HomeViewImpl(view: View) : HomeView {
 
         bottomNavigation.setOnItemReselectedListener { tabReselectRelay.accept(Unit) }
 
-        uploadButton.clicks(uploadRelay)
         postButton.clicks(postRelay)
         createChatButton.clicks(createChatRelay)
         updateButton.clicks(updateRelay)
@@ -197,16 +201,26 @@ class HomeViewImpl(view: View) : HomeView {
         // lifted colour included — behind the status bar. Padding the
         // coordinator here instead would push the bar clear of the
         // status bar and apply the inset twice.
-        bottomNavigation.applyBottomInsets()
+        ViewCompat.setOnApplyWindowInsetsListener(bottomNavigation) { v, windowInsets ->
+            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            bottomSystemInset = insets.bottom
+            v.updatePadding(bottom = insets.bottom)
+            updateBottomNavigationDimensions()
+            windowInsets
+        }
+        bottomNavigation.labelVisibilityMode = NavigationBarView.LABEL_VISIBILITY_UNLABELED
+        updateBottomNavigationDimensions()
+        applyBottomNavigationTooltips()
         frameLayout.applyBottomMarginForView(bottomNavigation)
-        uploadButton.applyBottomInsetsAsMargin()
         postButton.applyBottomInsetsAsMargin()
         createChatButton.applyBottomInsetsAsMargin()
     }
 
     private fun handleMenuItem(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.menu_upload -> uploadRelay.accept(Unit)
             R.id.menu_search -> searchRelay.accept(Unit)
+            R.id.menu_feed -> feedRelay.accept(Unit)
             R.id.menu_share -> profileShareRelay.accept(Unit)
             R.id.menu_installed -> installedRelay.accept(Unit)
             R.id.menu_distro -> distroRelay.accept(Unit)
@@ -221,6 +235,7 @@ class HomeViewImpl(view: View) : HomeView {
         if (currentToolbarMode == ToolbarMode.STORE) return
         toolbar.dismissOverflowPopupMenu()
         detachInstalledUpdatesBadge()
+        detachFeedBadge()
         with(toolbar) {
             setTitle(R.string.tab_store)
             menu.clear()
@@ -253,6 +268,7 @@ class HomeViewImpl(view: View) : HomeView {
         if (currentToolbarMode == ToolbarMode.DISCUSS) return
         toolbar.dismissOverflowPopupMenu()
         detachInstalledUpdatesBadge()
+        detachFeedBadge()
         currentToolbarMode = ToolbarMode.DISCUSS
         with(toolbar) {
             setTitle(R.string.tab_discuss)
@@ -267,6 +283,7 @@ class HomeViewImpl(view: View) : HomeView {
         if (currentToolbarMode == ToolbarMode.PROFILE) return
         toolbar.dismissOverflowPopupMenu()
         detachInstalledUpdatesBadge()
+        detachFeedBadge()
         currentToolbarMode = ToolbarMode.PROFILE
         with(toolbar) {
             setTitle(R.string.tab_profile)
@@ -274,6 +291,7 @@ class HomeViewImpl(view: View) : HomeView {
             inflateMenu(R.menu.user_menu)
             invalidateMenu()
         }
+        syncFeedBadge()
         storeFilters.isVisible = false
     }
 
@@ -297,10 +315,8 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun showFeedBadge(count: Int) {
-        bottomNavigation.getOrCreateBadge(R.id.nav_feed).apply {
-            number = count
-            isVisible = true
-        }
+        feedCount = count
+        syncFeedBadge()
     }
 
     override fun showModerationBadge(count: Int) {
@@ -323,10 +339,8 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun hideFeedBadge() {
-        bottomNavigation.getBadge(R.id.nav_feed)?.apply {
-            clearNumber()
-            isVisible = false
-        }
+        feedCount = 0
+        syncFeedBadge()
     }
 
     override fun hideModerationBadge() {
@@ -368,6 +382,33 @@ class HomeViewImpl(view: View) : HomeView {
         }
     }
 
+    @OptIn(ExperimentalBadgeUtils::class)
+    private fun syncFeedBadge() {
+        if (feedCount > 0) {
+            val badge = feedBadge ?: BadgeDrawable.create(context).also {
+                feedBadge = it
+            }
+            badge.number = feedCount
+            badge.isVisible = true
+            if (currentToolbarMode == ToolbarMode.PROFILE) {
+                BadgeUtils.attachBadgeDrawable(badge, toolbar, R.id.menu_feed)
+            }
+        } else {
+            feedBadge?.apply {
+                clearNumber()
+                isVisible = false
+            }
+            detachFeedBadge()
+        }
+    }
+
+    @OptIn(ExperimentalBadgeUtils::class)
+    private fun detachFeedBadge() {
+        feedBadge?.let { badge ->
+            BadgeUtils.detachBadgeDrawable(badge, toolbar, R.id.menu_feed)
+        }
+    }
+
     override fun showUpdateBlock() {
         updateBlock.show()
     }
@@ -376,8 +417,58 @@ class HomeViewImpl(view: View) : HomeView {
         updateBlock.hide()
     }
 
-    override fun showUploadButton() {
-        uploadButton.show()
+    private fun updateBottomNavigationDimensions() {
+        val density = context.resources.displayMetrics.density
+        val barHeight = (56 * density).toInt()
+        val totalHeight = barHeight + bottomSystemInset
+        val padding = (13 * density).toInt()
+        val indicatorHeight = (30 * density).toInt()
+        val indicatorWidth = (56 * density).toInt()
+        bottomNavigation.itemPaddingTop = padding
+        bottomNavigation.itemPaddingBottom = padding
+        bottomNavigation.itemActiveIndicatorHeight = indicatorHeight
+        bottomNavigation.itemActiveIndicatorWidth = indicatorWidth
+        bottomNavigation.minimumHeight = totalHeight
+        bottomNavigation.layoutParams?.let { lp ->
+            if (lp.height != totalHeight) {
+                lp.height = totalHeight
+                bottomNavigation.layoutParams = lp
+            }
+        }
+        val menuView = bottomNavigation.getChildAt(0) as? ViewGroup
+        if (menuView != null) {
+            menuView.minimumHeight = barHeight
+            menuView.layoutParams?.let { lp ->
+                if (lp.height != barHeight) {
+                    lp.height = barHeight
+                    menuView.layoutParams = lp
+                }
+            }
+            for (i in 0 until menuView.childCount) {
+                val child = menuView.getChildAt(i)
+                child.minimumHeight = barHeight
+                child.layoutParams?.let { lp ->
+                    if (lp.height != barHeight) {
+                        lp.height = barHeight
+                        child.layoutParams = lp
+                    }
+                }
+            }
+        }
+        bottomNavigation.requestLayout()
+    }
+
+    private fun applyBottomNavigationTooltips() {
+        bottomNavigation.post {
+            updateBottomNavigationDimensions()
+            val menuView = bottomNavigation.getChildAt(0) as? ViewGroup ?: return@post
+            val menu = bottomNavigation.menu
+            val count = minOf(menuView.childCount, menu.size())
+            for (i in 0 until count) {
+                val title = menu.getItem(i).title
+                TooltipCompat.setTooltipText(menuView.getChildAt(i), title)
+            }
+        }
     }
 
     override fun showPostButton() {
@@ -389,7 +480,6 @@ class HomeViewImpl(view: View) : HomeView {
     }
 
     override fun hideFabButtons() {
-        uploadButton.hide()
         postButton.hide()
         createChatButton.hide()
     }

@@ -10,6 +10,7 @@ import com.tomclaw.appsend.util.adapter.SimpleAdapterPresenter
 import com.tomclaw.appsend.util.adapter.ItemBlueprint
 import com.tomclaw.appsend.core.StoreApi
 import com.tomclaw.appsend.di.DATE_FORMATTER
+import com.tomclaw.appsend.core.LocalProfileStore
 import com.tomclaw.appsend.delivery.AppDelivery
 import com.tomclaw.appsend.screen.details.DetailsConverter
 import com.tomclaw.appsend.screen.details.DetailsConverterImpl
@@ -131,7 +132,8 @@ class DetailsModule(
         installedAppProvider,
         appDelivery,
         schedulers,
-        state
+        state,
+        LocalProfileStore(context)
     )
 
     @Provides

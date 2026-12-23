@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.appcompat.app.AppCompatDelegate
 import com.google.gson.Gson
 import com.tomclaw.appsend.BuildConfig
 import com.google.gson.GsonBuilder
@@ -103,6 +104,7 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.text.DateFormat
 import java.text.SimpleDateFormat
+import com.tomclaw.appsend.util.createLocalizedDateFormat
 import java.util.Locale
 import javax.inject.Named
 import javax.inject.Singleton
@@ -158,8 +160,9 @@ class AppModule(private val app: Application) {
     internal fun provideLogger(): Logger = LoggerImpl()
 
     @Provides
-    @Singleton
-    internal fun provideLocale(): Locale = Locale.getDefault()
+    internal fun provideLocale(): Locale =
+        AppCompatDelegate.getApplicationLocales().takeIf { !it.isEmpty }?.get(0)
+            ?: Locale.getDefault()
 
     @Provides
     @Singleton
@@ -168,10 +171,9 @@ class AppModule(private val app: Application) {
         SimpleDateFormat("HH:mm", locale)
 
     @Provides
-    @Singleton
     @Named(DATE_FORMATTER)
     internal fun provideDateFormatter(locale: Locale): DateFormat =
-        SimpleDateFormat("dd.MM.yy", locale)
+        createLocalizedDateFormat(app, locale)
 
     @Provides
     @Singleton

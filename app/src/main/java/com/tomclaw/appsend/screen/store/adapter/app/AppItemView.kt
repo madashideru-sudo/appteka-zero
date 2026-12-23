@@ -28,6 +28,7 @@ interface AppItemView : ItemView {
     fun setRating(rating: Float?)
 
     fun setDownloads(downloads: Int)
+    fun setLastUpdate(lastUpdate: String?)
 
     fun showBadge()
 
@@ -69,6 +70,7 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     private val rating: TextView = view.findViewById(R.id.app_rating)
     private val ratingIcon: View = view.findViewById(R.id.rating_icon)
     private val downloads: TextView = view.findViewById(R.id.app_downloads)
+    private val lastUpdate: TextView = view.findViewById(R.id.app_last_update)
     private val openSource: View = view.findViewById(R.id.open_source)
     private val mod: View = view.findViewById(R.id.mod)
     private val abiIncompatible: View = view.findViewById(R.id.abi_incompatible)
@@ -124,6 +126,10 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
 
     override fun setDownloads(downloads: Int) {
         this.downloads.bind(downloads.toString())
+    }
+
+    override fun setLastUpdate(lastUpdate: String?) {
+        this.lastUpdate.bind(lastUpdate)
     }
 
     override fun showBadge() {

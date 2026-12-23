@@ -4,12 +4,18 @@ plugins {
     id 'com.google.devtools.ksp'
 }
 
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new java.util.Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     namespace = 'com.tomclaw.appsend'
     compileSdk = 37
 
     defaultConfig {
-        applicationId "com.tomclaw.appsend"
+        applicationId "com.appteka.zero"
         minSdkVersion 23
         targetSdkVersion 36
         versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1223
@@ -18,27 +24,19 @@ android {
 
     signingConfigs {
         release {
-            if (project.hasProperty("storeFile")) {
-                storeFile file("$rootDir/" + project.storeFile)
-            }
-            if (project.hasProperty("storePassword")) {
-                storePassword project.storePassword
-            }
-            if (project.hasProperty("keyAlias")) {
-                keyAlias project.keyAlias
-            }
-            if (project.hasProperty("keyPassword")) {
-                keyPassword project.keyPassword
-            }
+            storeFile rootProject.file(keystoreProperties['storeFile'])
+            storePassword keystoreProperties['storePassword']
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled true
             debuggable false
-            shrinkResources = true
             jniDebuggable false
+            minifyEnabled false
+            shrinkResources = false
             signingConfig = signingConfigs.release
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-project.txt')
         }
@@ -51,7 +49,7 @@ android {
             proguardFiles(getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-project.txt')
         }
     }
-    
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -60,7 +58,7 @@ android {
     buildFeatures {
         buildConfig = true
     }
-    
+
     lint {
         abortOnError = false
     }
@@ -85,7 +83,293 @@ androidComponents {
         def vName = android.defaultConfig.versionName
         def vCode = android.defaultConfig.versionCode
         variant.outputs.forEach { output ->
-            output.outputFileName.set("appteka-${vName}-${vCode}.apk")
+            output.outputFileName.set("appteka-zero-${vName}-${vCode}.apk")
+        }
+    }
+}
+
+def collectByExtension = { files, String ext ->
+    def result = []
+    def walk
+    walk = { File f ->
+        if (f == null || !f.exists()) return
+        if (f.isDirectory()) {
+            f.listFiles()?.each { child -> walk(child) }
+        } else if (f.name.toLowerCase(java.util.Locale.ROOT).endsWith(ext)) {
+            result << f
+        }
+    }
+    files.files.each { root -> walk(root) }
+    return result
+}
+
+def findMissingArchiveEntries = { File archive, boolean requireDex ->
+    if (archive == null || !archive.exists() || archive.length() == 0L) {
+        return ['(arquivo vazio ou ausente)']
+    }
+    boolean hasManifest = false
+    boolean hasArsc = false
+    boolean hasRes = false
+    boolean hasDex = false
+    try {
+        new java.util.zip.ZipFile(archive).withCloseable { zip ->
+            def entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                String name = entries.nextElement().name
+                if (name == 'AndroidManifest.xml') hasManifest = true
+                else if (name == 'resources.arsc') hasArsc = true
+                else if (name.startsWith('res/')) hasRes = true
+                else if (name == 'classes.dex' || (name.startsWith('classes') && name.endsWith('.dex'))) hasDex = true
+            }
+        }
+    } catch (Exception e) {
+        return ["(erro ao ler ZIP: ${e.message})".toString()]
+    }
+    def missing = []
+    if (!hasManifest) missing << 'AndroidManifest.xml'
+    if (!hasArsc) missing << 'resources.arsc'
+    if (!hasRes) missing << 'res/'
+    if (requireDex && !hasDex) missing << 'classes.dex'
+    return missing
+}
+
+def writeOptimizedMetadata = { File intactAp, File targetAp, File outDir, String appId, String variantName, int vCode, String vName ->
+    File srcMeta = (intactAp?.parentFile != null) ? new File(intactAp.parentFile, 'output-metadata.json') : null
+    File destMeta = new File(outDir, 'output-metadata.json')
+    Map meta = null
+    if (srcMeta != null && srcMeta.exists() && srcMeta.length() > 0L) {
+        try {
+            def parsed = new groovy.json.JsonSlurper().parse(srcMeta)
+            if (parsed instanceof Map) {
+                meta = new LinkedHashMap(parsed)
+            }
+        } catch (Exception ignored) {
+            meta = null
+        }
+    }
+    if (meta == null) {
+        meta = [
+            version: 3,
+            artifactType: [type: 'OPTIMIZED_PROCESSED_RES', kind: 'Directory'],
+            applicationId: appId,
+            variantName: variantName,
+            elements: [
+                [
+                    type: 'SINGLE',
+                    filters: [],
+                    attributes: [],
+                    versionCode: vCode,
+                    versionName: vName,
+                    outputFile: targetAp.name
+                ]
+            ],
+            elementType: 'File'
+        ]
+    } else {
+        meta['version'] = meta['version'] ?: 3
+        meta['artifactType'] = [type: 'OPTIMIZED_PROCESSED_RES', kind: 'Directory']
+        meta['elementType'] = meta['elementType'] ?: 'File'
+        if (meta['elements'] instanceof List && !meta['elements'].isEmpty()) {
+            def first = new LinkedHashMap((Map) meta['elements'][0])
+            first['outputFile'] = targetAp.name
+            if (meta['elements'].size() == 1) {
+                meta['elements'] = [first]
+            } else {
+                meta['elements'] = meta['elements'].collect { el ->
+                    def copy = new LinkedHashMap((Map) el)
+                    if (copy['outputFile'] == intactAp?.name || copy['outputFile'] == null) {
+                        copy['outputFile'] = targetAp.name
+                    }
+                    return copy
+                }
+            }
+        } else {
+            meta['elements'] = [
+                [
+                    type: 'SINGLE',
+                    filters: [],
+                    attributes: [],
+                    versionCode: vCode,
+                    versionName: vName,
+                    outputFile: targetAp.name
+                ]
+            ]
+        }
+    }
+    destMeta.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(meta)), 'UTF-8')
+    return destMeta
+}
+
+def readExpectedOutputFile = { File metaFile ->
+    if (metaFile == null || !metaFile.exists() || metaFile.length() == 0L) {
+        return null
+    }
+    try {
+        def parsed = new groovy.json.JsonSlurper().parse(metaFile)
+        if (parsed instanceof Map && parsed['elements'] instanceof List && !parsed['elements'].isEmpty()) {
+            def outName = parsed['elements'][0]['outputFile']
+            return (outName != null && outName.toString().trim()) ? outName.toString().trim() : null
+        }
+    } catch (Exception ignored) {
+        return null
+    }
+    return null
+}
+
+def isValidOptimizedMetadata = { File metaFile, String expectedName, String appId, String variantName ->
+    if (metaFile == null || !metaFile.exists() || metaFile.length() == 0L || expectedName == null) {
+        return false
+    }
+    try {
+        def parsed = new groovy.json.JsonSlurper().parse(metaFile)
+        if (!(parsed instanceof Map)) return false
+        def artType = parsed['artifactType']
+        return parsed['applicationId'] == appId &&
+            parsed['variantName'] == variantName &&
+            parsed['elementType'] == 'File' &&
+            (artType instanceof Map) &&
+            artType['type'] == 'OPTIMIZED_PROCESSED_RES' &&
+            artType['kind'] == 'Directory' &&
+            (parsed['elements'] instanceof List) &&
+            parsed['elements'].size() == 1 &&
+            parsed['elements'][0]['outputFile'] == expectedName
+    } catch (Exception ignored) {
+        return false
+    }
+}
+
+def repairOptimizedResDir = { File outDir, File intactInput, String appId, String variantName, int vCode, String vName, logger, String tag ->
+    if (outDir == null || intactInput == null || !intactInput.exists()) {
+        return
+    }
+    outDir.mkdirs()
+    def metaFile = new File(outDir, 'output-metadata.json')
+    def expectedName = readExpectedOutputFile(metaFile)
+    def targetName = expectedName ?: "resources-${variantName}-optimize.ap_".toString()
+    def targetAp = new File(outDir, targetName)
+
+    if (!targetAp.exists() || !findMissingArchiveEntries(targetAp, false).isEmpty()) {
+        java.nio.file.Files.copy(
+            intactInput.toPath(),
+            targetAp.toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+        )
+        logger.warn("[Appteka Zero] ${tag}: restaurado ${targetAp.name} (${targetAp.length()} bytes) a partir de ${intactInput.name}.")
+    }
+
+    outDir.listFiles()?.each { File f ->
+        if (f.isFile() && f.name.toLowerCase(java.util.Locale.ROOT).endsWith('.ap_') && f.name != targetAp.name) {
+            if (f.delete()) {
+                logger.warn("[Appteka Zero] ${tag}: removido .ap_ excedente ${f.name}.")
+            }
+        }
+    }
+
+    if (!isValidOptimizedMetadata(metaFile, targetAp.name, appId, variantName)) {
+        def writtenMeta = writeOptimizedMetadata(intactInput, targetAp, outDir, appId, variantName, vCode, vName)
+        logger.warn("[Appteka Zero] ${tag}: recriado ${writtenMeta.name} apontando para ${targetAp.name} (OPTIMIZED_PROCESSED_RES).")
+    }
+}
+
+def describeDir = { File dir ->
+    if (dir == null || !dir.exists()) return 'nao existe'
+    def files = dir.listFiles()
+    if (files == null || files.length == 0) return 'vazio'
+    return files.sort { it.name }.collect { "${it.name}(${it.length()}B)" }.join(', ')
+}
+
+def defaultAppId = android.defaultConfig.applicationId ?: 'com.appteka.zero'
+def defaultVersionCode = (android.defaultConfig.versionCode ?: 1) as int
+def defaultVersionName = android.defaultConfig.versionName ?: '1.0'
+def releaseOptimizedResDir = layout.buildDirectory.dir("intermediates/optimized_processed_res/release/optimizeReleaseResources")
+def releaseLinkedResDir = layout.buildDirectory.dir("intermediates/linked_resources_binary_format/release/processReleaseResources")
+
+tasks.matching { it.name.startsWith('optimize') && it.name.endsWith('Resources') }.configureEach {
+    String rawVariant = name.substring('optimize'.length(), name.length() - 'Resources'.length())
+    String variantName = rawVariant ? (rawVariant[0].toLowerCase(java.util.Locale.ROOT) + rawVariant.substring(1)) : 'release'
+
+    outputs.upToDateWhen { task ->
+        def outDir = task.outputs.files.files.find { it.isDirectory() }
+        if (outDir == null || !outDir.exists()) return false
+        def meta = new File(outDir, 'output-metadata.json')
+        def expected = readExpectedOutputFile(meta)
+        if (!isValidOptimizedMetadata(meta, expected, defaultAppId, variantName)) return false
+        def targetAp = new File(outDir, expected)
+        if (!targetAp.exists() || !findMissingArchiveEntries(targetAp, false).isEmpty()) return false
+        def stray = outDir.listFiles()?.find { it.isFile() && it.name.toLowerCase(java.util.Locale.ROOT).endsWith('.ap_') && it.name != expected }
+        return stray == null
+    }
+
+    doLast { task ->
+        def inputAps = collectByExtension(task.inputs.files, '.ap_')
+        def intactInput = inputAps.find { f -> findMissingArchiveEntries(f, false).isEmpty() }
+        if (intactInput == null && variantName == 'release') {
+            def fallback = new File(releaseLinkedResDir.get().asFile, 'linked-resources-binary-format-release.ap_')
+            if (fallback.exists() && findMissingArchiveEntries(fallback, false).isEmpty()) {
+                intactInput = fallback
+            }
+        }
+        def outputAps = collectByExtension(task.outputs.files, '.ap_')
+        def outDir = task.outputs.files.files.find { it.isDirectory() } ?: (outputAps.isEmpty() ? null : outputAps[0].parentFile)
+
+        if (intactInput == null) {
+            task.logger.warn("[Appteka Zero] ${task.name}: nenhum arquivo .ap_ integro encontrado nas entradas.")
+            return
+        }
+
+        repairOptimizedResDir(outDir, intactInput, defaultAppId, variantName, defaultVersionCode, defaultVersionName, task.logger, task.name)
+    }
+}
+
+tasks.matching { it.name == 'packageRelease' || it.name == 'packageDebug' }.configureEach {
+    if (name == 'packageRelease') {
+        doFirst { task ->
+            def linkedDir = releaseLinkedResDir.get().asFile
+            def optDir = releaseOptimizedResDir.get().asFile
+            def linkedAp = new File(linkedDir, 'linked-resources-binary-format-release.ap_')
+            if (linkedAp.exists() && findMissingArchiveEntries(linkedAp, false).isEmpty()) {
+                repairOptimizedResDir(optDir, linkedAp, defaultAppId, 'release', defaultVersionCode, defaultVersionName, task.logger, 'packageRelease(pre)')
+            }
+        }
+    }
+    doLast { task ->
+        def apks = collectByExtension(task.outputs.files, '.apk')
+        if (apks.isEmpty()) {
+            throw new GradleException("[Appteka Zero] Nenhum arquivo .apk encontrado na saida de ${task.name}.")
+        }
+        apks.each { apk ->
+            def missing = findMissingArchiveEntries(apk, true)
+            if (!missing.isEmpty()) {
+                def extraInfo = ''
+                if (task.name == 'packageRelease') {
+                    def optDir = releaseOptimizedResDir.get().asFile
+                    def optMeta = new File(optDir, 'output-metadata.json')
+                    def expected = readExpectedOutputFile(optMeta) ?: 'desconhecido'
+                    def targetAp = new File(optDir, expected)
+                    def targetMissing = targetAp.exists() ? findMissingArchiveEntries(targetAp, false) : ['(nao existe)']
+                    def resPropInfo = 'n/a'
+                    try {
+                        if (task.hasProperty('resourceFiles')) {
+                            def propVal = task.resourceFiles
+                            def files = (propVal instanceof org.gradle.api.file.FileSystemLocationProperty)
+                                ? [propVal.asFile.getOrNull()].findAll { it != null }
+                                : propVal.files
+                            resPropInfo = files.collect { f ->
+                                f.isDirectory() ? "${f.path}[${describeDir(f)}]" : "${f.path}(${f.exists() ? f.length() : -1}B)"
+                            }.join('; ')
+                        }
+                    } catch (Exception e) {
+                        resPropInfo = "erro: ${e.message}"
+                    }
+                    def metaRaw = optMeta.exists() ? optMeta.getText('UTF-8').replaceAll('\\s+', ' ') : 'ausente'
+                    extraInfo = " [optimized_dir: ${describeDir(optDir)}; outputFile esperado: ${expected}; target_missing: ${targetMissing.isEmpty() ? 'nenhum' : targetMissing.join(',')}; resourceFiles: ${resPropInfo}; meta: ${metaRaw}]"
+                }
+                throw new GradleException(
+                    "[Appteka Zero] APK gerado esta incompleto (${apk.name}) - faltando: ${missing.join(', ')}.${extraInfo} " +
+                    "Consulte BUILD_RELEASE.md para diagnostico do aapt2 no Android Code Studio."
+                )
+            }
+            task.logger.lifecycle("[Appteka Zero] APK verificado com sucesso: ${apk.name} (Manifest, resources.arsc, res/ e classes.dex presentes).")
         }
     }
 }
@@ -110,11 +394,11 @@ dependencies {
     ksp 'androidx.annotation:annotation:1.10.0'
     implementation 'com.google.android.material:material:1.14.0'
     implementation 'com.google.code.gson:gson:2.14.0'
-    
+
     // Dagger & KSP
     implementation 'com.google.dagger:dagger:2.60.1'
     ksp 'com.google.dagger:dagger-compiler:2.60.1'
-    
+
     implementation 'org.jetbrains.kotlin:kotlin-parcelize-runtime'
 
     // RxJava

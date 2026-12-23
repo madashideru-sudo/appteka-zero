@@ -51,7 +51,7 @@ class FeedFragment : Fragment(), FeedPresenter.FeedRouter, HomeFragment {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val userId = arguments?.getInt(ARG_USER_ID)
+        val userId = arguments?.takeIf { it.containsKey(ARG_USER_ID) }?.getInt(ARG_USER_ID)?.takeIf { it > 0 }
         val postId = arguments?.getInt(ARG_POST_ID)
         val withToolbar = arguments?.getBoolean(ARG_WITH_TOOLBAR, false)
 
@@ -172,6 +172,13 @@ class FeedFragment : Fragment(), FeedPresenter.FeedRouter, HomeFragment {
 }
 
 fun createFeedFragment(): FeedFragment = FeedFragment()
+
+fun createFeedFragment(withToolbar: Boolean): FeedFragment =
+    FeedFragment().apply {
+        arguments = Bundle().apply {
+            putBoolean(ARG_WITH_TOOLBAR, withToolbar)
+        }
+    }
 
 fun createFeedFragment(userId: Int, postId: Int = 0, withToolbar: Boolean): FeedFragment =
     FeedFragment().apply {

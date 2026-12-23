@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+
     <item
         android:id="@+id/menu_search"
         android:icon="@drawable/ic_search"
         android:title="@string/menu_search"
         app:iconTint="?android:textColorPrimary"
-        app:showAsAction="ifRoom|collapseActionView" />
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/menu_upload"
+        android:icon="@drawable/ic_cloud_upload"
+        android:title="@string/upload"
+        app:iconTint="?android:textColorPrimary"
+        app:showAsAction="always" />
+
     <item
         android:id="@+id/menu_installed"
         android:enabled="true"
@@ -14,10 +23,12 @@
         android:title="@string/nav_installed"
         app:iconTint="?android:textColorPrimary"
         app:showAsAction="always" />
+
     <item
         android:id="@+id/menu_more"
         android:icon="@drawable/ic_dots_vertical"
         android:title="@string/more_options"
         app:iconTint="?android:textColorPrimary"
         app:showAsAction="always" />
+
 </menu>

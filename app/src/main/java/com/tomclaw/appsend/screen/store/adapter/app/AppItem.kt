@@ -28,4 +28,5 @@ class AppItem(
     var isNew: Boolean = false,
     var hasMore: Boolean = false,
     var hasProgress: Boolean = false,
+    val lastUpdate: Long = 0L,
 ) : Item, Parcelable

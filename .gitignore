@@ -7,6 +7,8 @@
 # Signing keys — never commit the release keystore
 *.keystore
 *.jks
+keystore.properties
+keystore.jks
 
 # IDE folders #
 gen/
