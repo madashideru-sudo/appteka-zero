@@ -35,8 +35,6 @@ import com.tomclaw.appsend.util.getParcelableArrayListCompat
 import com.tomclaw.appsend.util.getParcelableCompat
 import com.tomclaw.appsend.util.isHttpError
 import com.tomclaw.appsend.util.retryWhenNonAuthErrors
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import dagger.Lazy
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.disposables.Disposable
@@ -62,6 +60,8 @@ interface DetailsPresenter : ItemListener {
     fun showSnackbar(text: String)
 
     fun invalidateDetails()
+
+    fun onResume() {}
 
     interface DetailsRouter {
 
@@ -152,7 +152,6 @@ class DetailsPresenterImpl(
     private val moderation: Boolean,
     private val finishOnly: Boolean,
     private var openReview: Boolean,
-    private val bananalytics: Bananalytics,
     private val interactor: DetailsInteractor,
     private val resourceProvider: DetailsResourceProvider,
     private val abiResourceProvider: AbiResourceProvider,
@@ -163,7 +162,8 @@ class DetailsPresenterImpl(
     private val appDelivery: AppDelivery,
     private val schedulers: SchedulersFactory,
     state: Bundle?,
-    private val localProfileStore: LocalProfileStore? = null
+    private val localProfileStore: LocalProfileStore? = null,
+    private val preferences: DetailsPreferencesProvider? = null
 ) : DetailsPresenter {
 
     private var view: DetailsView? = null
@@ -450,6 +450,7 @@ class DetailsPresenterImpl(
             reviewScope = reviewScope,
             buildRatings = buildRatings,
             buildRatingsFailed = buildRatingsFailed,
+            showAiSummary = preferences?.isAiSummaryEnabled() == true,
         )
 
         bindItems()
@@ -637,7 +638,6 @@ class DetailsPresenterImpl(
     }
 
     private fun deleteFromStore() {
-        bananalytics.leaveBreadcrumb("Delete from store", BreadcrumbCategory.USER_ACTION)
         val details = details ?: return
         subscriptions += interactor.deleteApplication(details.info.appId)
             .toObservable()
@@ -658,7 +658,6 @@ class DetailsPresenterImpl(
     }
 
     private fun onLoadingError(ex: Throwable) {
-        bananalytics.leaveBreadcrumb("Loading error: ${ex.message}", BreadcrumbCategory.ERROR)
         // 404 on app/info means the requested app/package is simply
         // not in the Appteka catalog (e.g. user picked "Find on
         // Appteka" for an installed app that was never published).
@@ -677,7 +676,6 @@ class DetailsPresenterImpl(
             view?.showContent()
             view?.showUnauthorizedError()
         }) {
-            bananalytics.trackException(ex, mapOf("screen" to "details", "appId" to appId.orEmpty()))
             view?.hideMenu()
             view?.showContent()
             view?.showError()
@@ -685,7 +683,6 @@ class DetailsPresenterImpl(
     }
 
     private fun onActionError(ex: Throwable) {
-        bananalytics.leaveBreadcrumb("Action error: ${ex.message}", BreadcrumbCategory.ERROR)
         ex.filterCapabilityErrors(
             authError = { view?.showUnauthorizedError() },
             capabilityDenied = { cap ->
@@ -694,7 +691,6 @@ class DetailsPresenterImpl(
                 view?.showCapabilityDenied(cap)
             },
             other = {
-                bananalytics.trackException(ex, mapOf("screen" to "details", "appId" to appId.orEmpty()))
                 view?.hideMenu()
                 view?.showContent()
                 view?.showError()
@@ -715,6 +711,14 @@ class DetailsPresenterImpl(
 
     override fun invalidateDetails() {
         loadDetails()
+    }
+
+    override fun onResume() {
+        if (details != null) {
+            bindDetails()
+            view?.contentUpdated()
+            ensureAIPolling()
+        }
     }
 
     override fun onProfileClick(userId: Int) {
@@ -861,7 +865,6 @@ class DetailsPresenterImpl(
             details?.info?.appId?.let { appDelivery.confirm(it) }
             return
         }
-        bananalytics.leaveBreadcrumb("Install clicked", BreadcrumbCategory.USER_ACTION)
         val security = details?.security
         if (security?.status == SECURITY_STATUS_COMPLETED) {
             when (security.verdict) {
@@ -944,12 +947,10 @@ class DetailsPresenterImpl(
     }
 
     override fun onLaunchClick(packageName: String) {
-        bananalytics.leaveBreadcrumb("Launch app: $packageName", BreadcrumbCategory.USER_ACTION)
         router?.launchApp(packageName)
     }
 
     override fun onRemoveClick(packageName: String) {
-        bananalytics.leaveBreadcrumb("Remove app: $packageName", BreadcrumbCategory.USER_ACTION)
         router?.removeApp(packageName)
     }
 
@@ -958,7 +959,6 @@ class DetailsPresenterImpl(
     }
 
     override fun onDiscussClick() {
-        bananalytics.leaveBreadcrumb("Open discussion", BreadcrumbCategory.USER_ACTION)
         val details = details ?: return
         if (details.topicId != null) {
             router?.openChatScreen(details.topicId, details.info.label)
@@ -1027,8 +1027,30 @@ class DetailsPresenterImpl(
         router?.openGooglePlay(info.packageName)
     }
 
+    override fun onDeleteReviewClick(rateId: Int) {
+        if (rateId <= 0) return
+        view?.showDeleteReviewDialog {
+            subscriptions += interactor.deleteRating(rateId)
+                .toObservable()
+                .observeOn(schedulers.mainThread())
+                .retryWhenNonAuthErrors()
+                .subscribe(
+                    {
+                        showSnackbar(resourceProvider.reviewDeletedText())
+                        loadDetails(silent = true)
+                    },
+                    { ex ->
+                        ex.filterCapabilityErrors(
+                            authError = { view?.showUnauthorizedError() },
+                            capabilityDenied = { cap -> view?.showCapabilityDenied(cap) },
+                            other = { showSnackbar(resourceProvider.reviewDeleteErrorText()) },
+                        )
+                    }
+                )
+        }
+    }
+
     override fun onRateClick(rating: Float, review: String?) {
-        bananalytics.leaveBreadcrumb("Rate app", BreadcrumbCategory.USER_ACTION)
         val details = details ?: return
         subscriptions += interactor.getUserBrief()
             .toObservable()
@@ -1174,6 +1196,10 @@ class DetailsPresenterImpl(
     private var aiPollStartedAt: Long = 0L
 
     private fun ensureAIPolling() {
+        if (preferences?.isAiSummaryEnabled() != true) {
+            stopAIPolling()
+            return
+        }
         val meta = details?.meta ?: return
         if (meta.aiStatus != AI_STATUS_PENDING) {
             stopAIPolling()

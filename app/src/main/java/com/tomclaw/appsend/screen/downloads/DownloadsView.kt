@@ -4,8 +4,10 @@ import android.annotation.SuppressLint
 import android.view.View
 import android.widget.TextView
 import android.widget.ViewFlipper
+import android.view.MenuItem
 import androidx.appcompat.widget.Toolbar
 import androidx.recyclerview.widget.DefaultItemAnimator
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -43,6 +45,10 @@ interface DownloadsView {
 
     fun showDownloadRemovalFailed()
 
+    fun setClearMenuVisible(visible: Boolean)
+
+    fun showClearHistoryDialog()
+
     fun stopPullRefreshing()
 
     fun isPullRefreshing(): Boolean
@@ -52,6 +58,8 @@ interface DownloadsView {
     fun retryClicks(): Observable<Unit>
 
     fun refreshClicks(): Observable<Unit>
+
+    fun clearHistoryClicks(): Observable<Unit>
 
 }
 
@@ -72,10 +80,25 @@ class DownloadsViewImpl(
     private val navigationRelay = PublishRelay.create<Unit>()
     private val retryRelay = PublishRelay.create<Unit>()
     private val refreshRelay = PublishRelay.create<Unit>()
+    private val clearHistoryRelay = PublishRelay.create<Unit>()
+    private val clearMenuItem: MenuItem
 
     init {
         toolbar.setTitle(R.string.downloads_activity)
         toolbar.setNavigationOnClickListener { navigationRelay.accept(Unit) }
+        clearMenuItem = toolbar.menu.add(0, MENU_CLEAR_HISTORY, 0, R.string.clear_history).apply {
+            setIcon(R.drawable.ic_delete)
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            isVisible = false
+        }
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == MENU_CLEAR_HISTORY) {
+                showClearHistoryDialog()
+                true
+            } else {
+                false
+            }
+        }
 
         val orientation = RecyclerView.VERTICAL
         val layoutManager = LinearLayoutManager(view.context, orientation, false)
@@ -127,6 +150,21 @@ class DownloadsViewImpl(
         Snackbar.make(recycler, R.string.error_download_deletion, Snackbar.LENGTH_LONG).show()
     }
 
+    override fun setClearMenuVisible(visible: Boolean) {
+        clearMenuItem.isVisible = visible
+    }
+
+    override fun showClearHistoryDialog() {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.clear_history_title)
+            .setMessage(R.string.clear_history_message)
+            .setPositiveButton(R.string.clear_history) { _, _ ->
+                clearHistoryRelay.accept(Unit)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     override fun contentUpdated() {
         adapter.notifyDataSetChanged()
@@ -148,6 +186,9 @@ class DownloadsViewImpl(
 
     override fun refreshClicks(): Observable<Unit> = refreshRelay
 
+    override fun clearHistoryClicks(): Observable<Unit> = clearHistoryRelay
+
 }
 
+private const val MENU_CLEAR_HISTORY = 1001
 private const val DURATION_MEDIUM = 300L

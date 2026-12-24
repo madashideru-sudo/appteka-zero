@@ -17,7 +17,6 @@ import com.tomclaw.appsend.screen.installed.InstalledUpdatesProvider
 import com.tomclaw.appsend.user.ModerationProvider
 import com.tomclaw.appsend.util.PerActivity
 import com.tomclaw.appsend.util.SchedulersFactory
-import com.tomclaw.bananalytics.Bananalytics
 import dagger.Module
 import dagger.Provides
 import java.util.Locale
@@ -32,7 +31,6 @@ class HomeModule(
     @Provides
     @PerActivity
     internal fun providePresenter(
-        bananalytics: Bananalytics,
         interactor: HomeInteractor,
         moderationProvider: ModerationProvider,
         capabilitiesProvider: UserCapabilitiesProvider,
@@ -43,7 +41,6 @@ class HomeModule(
         schedulers: SchedulersFactory
     ): HomePresenter = HomePresenterImpl(
         startAction,
-        bananalytics,
         interactor,
         moderationProvider,
         capabilitiesProvider,

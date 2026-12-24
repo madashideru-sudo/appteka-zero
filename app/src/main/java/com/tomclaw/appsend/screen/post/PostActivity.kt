@@ -20,7 +20,6 @@ import com.tomclaw.appsend.screen.gallery.createGalleryActivityIntent
 import com.tomclaw.appsend.screen.post.di.POST_ADAPTER_PRESENTER
 import com.tomclaw.appsend.screen.post.di.PostModule
 import com.tomclaw.appsend.screen.post.dto.PostImage
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -38,9 +37,6 @@ class PostActivity : AppCompatActivity(), PostPresenter.PostRouter {
 
     @Inject
     lateinit var preferences: PostPreferencesProvider
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val authLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -85,9 +81,6 @@ class PostActivity : AppCompatActivity(), PostPresenter.PostRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-post-screen")
-        }
     }
 
     override fun onStart() {

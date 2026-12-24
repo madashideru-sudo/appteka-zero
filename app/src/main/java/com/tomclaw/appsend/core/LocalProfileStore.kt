@@ -14,6 +14,7 @@ data class LocalAppEntry(
     val version: String?,
     val size: Long,
     val timestamp: Long = System.currentTimeMillis(),
+    val ref: String? = null,
 )
 
 class LocalProfileStore(context: Context) {

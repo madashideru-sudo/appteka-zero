@@ -5,7 +5,6 @@ import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.dto.AppsPage
 import com.tomclaw.appsend.screen.store.AppConverter
 import com.tomclaw.appsend.screen.store.adapter.app.AppItem
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.adapter.AdapterPresenter
 import com.tomclaw.appsend.util.adapter.Item
@@ -356,7 +355,6 @@ class SearchPresenterHistoryTest {
         searchInteractor = interactor,
         adapterPresenter = Lazy { adapter },
         appConverter = FakeAppConverter(),
-        analytics = FakeAnalytics(),
         schedulers = TestSchedulers(scheduler),
         initialTags = emptyList(),
         state = null,
@@ -629,16 +627,6 @@ private class FakeSearchRouter : SearchPresenter.SearchRouter {
     override fun leaveScreen() {
         left++
     }
-
-}
-
-private class FakeAnalytics : Analytics {
-
-    override fun register() = Unit
-
-    override fun trackEvent(name: String) = Unit
-
-    override fun trackException(throwable: Throwable, context: Map<String, String>) = Unit
 
 }
 

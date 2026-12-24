@@ -2,16 +2,23 @@ package com.tomclaw.appsend.screen.favorite
 
 import com.tomclaw.appsend.core.StoreApi
 import com.tomclaw.appsend.dto.AppEntity
+import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.SchedulersFactory
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.Observable
 import java.util.Locale
+
+data class FavoriteUserBriefWrapper(
+    val userBrief: UserBrief?
+)
 
 interface FavoriteInteractor {
 
     fun listApps(offsetAppId: String? = null): Observable<List<AppEntity>>
 
     fun markFavorite(appId: String, isFavorite: Boolean): Completable
+
+    fun getUserBrief(): Observable<FavoriteUserBriefWrapper>
 
 }
 
@@ -40,6 +47,15 @@ class FavoriteInteractorImpl(
         return api
             .markFavorite(appId = appId, isFavorite = isFavorite)
             .ignoreElement()
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun getUserBrief(): Observable<FavoriteUserBriefWrapper> {
+        return api
+            .getUserBrief(userId = null)
+            .map { FavoriteUserBriefWrapper(it.result) }
+            .onErrorReturn { FavoriteUserBriefWrapper(userBrief = null) }
+            .toObservable()
             .subscribeOn(schedulers.io())
     }
 

@@ -9,16 +9,12 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.auth.request_code.di.RequestCodeModule
 import com.tomclaw.appsend.screen.auth.verify_code.createVerifyCodeActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class RequestCodeActivity : AppCompatActivity(), RequestCodePresenter.RequestCodeRouter {
 
     @Inject
     lateinit var presenter: RequestCodePresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val verifyCodeResultLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -40,9 +36,6 @@ class RequestCodeActivity : AppCompatActivity(), RequestCodePresenter.RequestCod
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-request-code-screen")
-        }
     }
 
     override fun onStart() {

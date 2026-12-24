@@ -701,6 +701,7 @@
     <string name="store_filter_reset">Reset</string>
     <string name="store_filter_apply">Apply</string>
     <string name="about_ai_notice">This build is almost made by AI</string>
+    <string name="search_sort_relevance">Relevance</string>
     <string name="search_sort_last_update">Last update</string>
     <string name="search_sort_downloads">Downloads</string>
     <string name="search_sort_rating">Rating</string>
@@ -723,7 +724,7 @@
     <string name="tag_blocked_snackbar">Tag blocked: %1$s</string>
     <string name="tag_unblocked_snackbar">Tag unblocked: %1$s</string>
     <string name="content_filter_local_hint">Saved on this device. Sign in to sync with your account.</string>
-    <string name="pref_title_grid_layout">Grid view</string>
+    <string name="pref_title_grid_layout">Grid view (Experimental)</string>
     <string name="pref_summary_grid_layout">Show apps in a compact grid layout</string>
 
     <string name="more_details">More details</string>
@@ -731,4 +732,13 @@
     <string name="local_downloads_empty">No local download history yet</string>
     <string name="local_favorites_empty">No local favorite apps yet</string>
     <string name="clear_history">Clear history</string>
+
+    <string name="delete_review_title">Delete review?</string>
+    <string name="delete_review_message">Your rating and comment for this app will be permanently deleted.</string>
+    <string name="review_deleted">Review deleted</string>
+    <string name="clear_history_title">Clear download history?</string>
+    <string name="clear_history_message">All apps will be removed from your download history.</string>
+    <string name="pref_title_ai_summary">AI summary</string>
+    <string name="pref_summary_ai_summary">Show AI-generated summary card on app pages</string>
+    <string name="remove_from_favorites">Remove from favorites</string>
 </resources>

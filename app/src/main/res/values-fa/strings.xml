@@ -672,6 +672,7 @@
     <string name="store_filter_reset">بازنشانی</string>
     <string name="store_filter_apply">اعمال</string>
     <string name="about_ai_notice">این نسخه تقریباً به‌طور کامل با هوش مصنوعی ساخته شده است</string>
+    <string name="search_sort_relevance">مرتبط‌ترین</string>
     <string name="search_sort_last_update">آخرین به‌روزرسانی</string>
     <string name="search_sort_downloads">دانلودها</string>
     <string name="search_sort_rating">امتیاز</string>
@@ -694,7 +695,7 @@
     <string name="tag_blocked_snackbar">برچسب مسدود شد: %1$s</string>
     <string name="tag_unblocked_snackbar">برچسب آزاد شد: %1$s</string>
     <string name="content_filter_local_hint">روی این دستگاه ذخیره شد. برای همگام‌سازی وارد حساب شوید.</string>
-    <string name="pref_title_grid_layout">نمای شبکه‌ای</string>
+    <string name="pref_title_grid_layout">نمای شبکه‌ای (آزمایشی)</string>
     <string name="pref_summary_grid_layout">نمایش برنامه‌ها در شبکه فشرده</string>
 
     <string name="more_details">جزئیات بیشتر</string>
@@ -702,4 +703,13 @@
     <string name="local_downloads_empty">هنوز تاریخچه دانلود محلی وجود ندارد</string>
     <string name="local_favorites_empty">هنوز برنامه مورد علاقه محلی وجود ندارد</string>
     <string name="clear_history">پاک کردن تاریخچه</string>
+
+    <string name="delete_review_title">حذف نظر؟</string>
+    <string name="delete_review_message">امتیاز و دیدگاه شما برای این برنامه برای همیشه حذف خواهد شد.</string>
+    <string name="review_deleted">نظر حذف شد</string>
+    <string name="clear_history_title">پاک کردن تاریخچه دانلود؟</string>
+    <string name="clear_history_message">همه برنامه‌ها از تاریخچه دانلود حذف می‌شوند.</string>
+    <string name="pref_title_ai_summary">خلاصه هوش مصنوعی</string>
+    <string name="pref_summary_ai_summary">نمایش کارت خلاصه هوش مصنوعی در صفحات برنامه‌ها</string>
+    <string name="remove_from_favorites">حذف از علاقه‌مندی‌ها</string>
 </resources>

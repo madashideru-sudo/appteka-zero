@@ -27,7 +27,6 @@ import com.tomclaw.appsend.screen.store.StorePreferencesProvider
 import com.tomclaw.appsend.screen.store.StorePreferencesProviderImpl
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemBlueprint
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemPresenter
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.PackageObserver
 import com.tomclaw.appsend.util.PerActivity
 import com.tomclaw.appsend.util.SchedulersFactory
@@ -60,7 +59,6 @@ class SearchModule(
         dropdownItemConverter: CategoryDropdownItemConverter,
         adapterPresenter: Lazy<AdapterPresenter>,
         appConverter: AppConverter,
-        analytics: Analytics,
         schedulers: SchedulersFactory,
         preferences: StorePreferencesProvider,
     ): SearchPresenter = SearchPresenterImpl(
@@ -70,7 +68,6 @@ class SearchModule(
         dropdownItemConverter = dropdownItemConverter,
         adapterPresenter = adapterPresenter,
         appConverter = appConverter,
-        analytics = analytics,
         schedulers = schedulers,
         preferences = preferences,
         initialTags = initialTags,

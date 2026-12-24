@@ -11,7 +11,6 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.tomclaw.appsend.download.DownloadNotifications
 import com.tomclaw.appsend.util.ActivityStarter
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.getParcelableExtraCompat
 import com.tomclaw.appsend.util.logDebug
 import java.io.IOException
@@ -32,7 +31,6 @@ class SessionInstallMethod(
     private val context: Context,
     tracker: InstallTracker,
     private val notifications: DownloadNotifications,
-    private val analytics: Analytics,
     private val activities: ActivityStarter,
 ) : InstallMethod {
 
@@ -180,7 +178,6 @@ class SessionInstallMethod(
             }
             // Cancelling pulls the session from under the copy, which is not a failure
             sessions.withCurrent(attempt) {
-                analytics.trackException(ex, mapOf("reason" to "Install session failed"))
                 val failure = if (ex is NoSpaceException) InstallFailure.NO_SPACE else InstallFailure.UNKNOWN
                 fail(attempt, request.label, request.uri, failure, packageToRemove = null)
             }
@@ -286,7 +283,6 @@ class SessionInstallMethod(
         packageToRemove: String?,
     ) {
         sessions.withCurrent(attempt) {
-            analytics.trackEvent("install-failure-${failure.name.lowercase()}")
             val details = createInstallFailureIntent(context, attempt.key, label, uri, failure, packageToRemove)
             // A copy fails on its own thread, and screens are opened on the main one
             mainHandler.post {

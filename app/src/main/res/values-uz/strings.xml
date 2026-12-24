@@ -664,6 +664,7 @@
     <string name="store_filter_reset">Tiklash</string>
     <string name="store_filter_apply">Qoʻllash</string>
     <string name="about_ai_notice">Ushbu yig\'ilma deyarli to\'liq AI tomonidan yaratilgan</string>
+    <string name="search_sort_relevance">Moslik</string>
     <string name="search_sort_last_update">Oxirgi yangilanish</string>
     <string name="search_sort_downloads">Yuklab olishlar</string>
     <string name="search_sort_rating">Reyting</string>
@@ -686,7 +687,7 @@
     <string name="tag_blocked_snackbar">Teg bloklandi: %1$s</string>
     <string name="tag_unblocked_snackbar">Teg blokdan chiqarildi: %1$s</string>
     <string name="content_filter_local_hint">Ushbu qurilmada saqlandi. Hisobingiz bilan sinxronlash uchun kiring.</string>
-    <string name="pref_title_grid_layout">To\'r ko\'rinishi</string>
+    <string name="pref_title_grid_layout">To\'r ko\'rinishi (Sinov)</string>
     <string name="pref_summary_grid_layout">Ilovalarni ixcham to\'r ko\'rinishida ko\'rsatish</string>
 
     <string name="more_details">More details</string>
@@ -694,4 +695,13 @@
     <string name="local_downloads_empty">No local download history yet</string>
     <string name="local_favorites_empty">No local favorite apps yet</string>
     <string name="clear_history">Clear history</string>
+
+    <string name="delete_review_title">Sharh oʻchirilsinmi?</string>
+    <string name="delete_review_message">Ushbu ilova uchun baho va sharhingiz butunlay oʻchiriladi.</string>
+    <string name="review_deleted">Sharh oʻchirildi</string>
+    <string name="clear_history_title">Yuklab olish tarixi tozalansinmi?</string>
+    <string name="clear_history_message">Barcha ilovalar yuklab olish tarixidan oʻchiriladi.</string>
+    <string name="pref_title_ai_summary">AI xulosasi</string>
+    <string name="pref_summary_ai_summary">Ilova sahifalarida AI xulosa kartasini koʻrsatish</string>
+    <string name="remove_from_favorites">Sevimlilardan olib tashlash</string>
 </resources>

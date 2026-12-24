@@ -10,7 +10,6 @@ import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.permissions.di.PermissionsModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class PermissionsActivity : AppCompatActivity(), PermissionsPresenter.PermissionsRouter {
@@ -23,9 +22,6 @@ class PermissionsActivity : AppCompatActivity(), PermissionsPresenter.Permission
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val permissions = intent?.getStringArrayListExtra(EXTRA_PERMISSIONS)
@@ -43,9 +39,6 @@ class PermissionsActivity : AppCompatActivity(), PermissionsPresenter.Permission
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-permissions-screen")
-        }
     }
 
     override fun onStart() {

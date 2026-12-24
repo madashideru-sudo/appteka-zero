@@ -3,7 +3,6 @@ package com.tomclaw.appsend.screen.settings
 import android.os.Bundle
 import com.tomclaw.appsend.core.content.ContentFlag
 import com.tomclaw.appsend.download.ApkStorage
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
 import io.reactivex.rxjava3.disposables.CompositeDisposable
@@ -39,7 +38,6 @@ class SettingsPresenterImpl(
     private val settingsInteractor: SettingsInteractor,
     private val apkStorage: ApkStorage,
     private val resourceProvider: SettingsResourceProvider,
-    private val analytics: Analytics,
     private val schedulers: SchedulersFactory,
     state: Bundle?
 ) : SettingsPresenter {
@@ -154,7 +152,6 @@ class SettingsPresenterImpl(
                 { saved ->
                     contentFilter = saved
                     view?.showContentFilter(catalog, saved)
-                    analytics.trackEvent("settings-content-filter-changed")
                 },
                 {
                     contentFilter = previous
@@ -182,11 +179,9 @@ class SettingsPresenterImpl(
             .subscribe(
                 {
                     view?.showCacheClearedMessage()
-                    analytics.trackEvent("settings-cache-cleared")
                 },
                 {
                     view?.showCacheClearErrorMessage()
-                    analytics.trackEvent("settings-cache-clear-failed")
                 }
             )
     }

@@ -28,6 +28,8 @@ interface UserReviewItemView : ItemView {
 
     fun setOnEditListener(listener: (() -> Unit)?)
 
+    fun setOnDeleteListener(listener: (() -> Unit)?) {}
+
 }
 
 class UserReviewItemViewHolder(view: View) : BaseItemViewHolder(view), UserReviewItemView {
@@ -38,11 +40,14 @@ class UserReviewItemViewHolder(view: View) : BaseItemViewHolder(view), UserRevie
     private val dateView: TextView = view.findViewById(R.id.date_view)
     private val reviewView: TextView = view.findViewById(R.id.review_view)
     private val feedbackButton: View = view.findViewById(R.id.feedback_button)
+    private val deleteButton: View = view.findViewById(R.id.delete_review_button)
 
     private var editListener: (() -> Unit)? = null
+    private var deleteListener: (() -> Unit)? = null
 
     init {
         feedbackButton.setOnClickListener { editListener?.invoke() }
+        deleteButton.setOnClickListener { deleteListener?.invoke() }
         ratingView.setOnRatingBarChangeListener { _, _, fromUser ->
             if (fromUser) {
                 editListener?.invoke()
@@ -78,8 +83,14 @@ class UserReviewItemViewHolder(view: View) : BaseItemViewHolder(view), UserRevie
         this.editListener = listener
     }
 
+    override fun setOnDeleteListener(listener: (() -> Unit)?) {
+        this.deleteListener = listener
+        deleteButton.visibility = if (listener != null) View.VISIBLE else View.GONE
+    }
+
     override fun onUnbind() {
         this.editListener = null
+        this.deleteListener = null
     }
 
 }

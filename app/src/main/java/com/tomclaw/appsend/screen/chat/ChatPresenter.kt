@@ -28,8 +28,6 @@ import com.tomclaw.appsend.util.getParcelableArrayListCompat
 import com.tomclaw.appsend.util.getParcelableCompat
 import com.tomclaw.appsend.util.isQuoteLine
 import com.tomclaw.appsend.util.stripLeadingQuote
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import dagger.Lazy
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.disposables.Disposable
@@ -73,7 +71,6 @@ interface ChatPresenter : ItemListener {
 class ChatPresenterImpl(
     topicEntity: TopicEntity?,
     private val topicId: Int,
-    private val bananalytics: Bananalytics,
     private val converter: MessageConverter,
     private val chatInteractor: ChatInteractor,
     private val resourceProvider: ChatResourceProvider,
@@ -309,7 +306,6 @@ class ChatPresenterImpl(
     }
 
     private fun sendMessage() {
-        bananalytics.leaveBreadcrumb("Send message", BreadcrumbCategory.USER_ACTION)
         val attachmentsSnapshot = selectedAttachments.toList()
         val textSnapshot = messageText
         sendDisposable?.dispose()
@@ -366,7 +362,6 @@ class ChatPresenterImpl(
         text: String,
         attachments: List<Uri>,
     ) {
-        bananalytics.leaveBreadcrumb("Message send error: ${ex.message}", BreadcrumbCategory.ERROR)
         ex.filterCapabilityErrors(
             authError = { view?.showUnauthorizedError() },
             capabilityDenied = { cap ->
@@ -377,7 +372,6 @@ class ChatPresenterImpl(
                 view?.showCapabilityDenied(cap)
             },
             other = {
-                bananalytics.trackException(ex, mapOf("action" to "send_message", "topicId" to topicId.toString()))
                 view?.showSendError {
                     messageText = text
                     selectedAttachments = attachments.toMutableList()

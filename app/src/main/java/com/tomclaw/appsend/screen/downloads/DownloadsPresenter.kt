@@ -81,6 +81,9 @@ class DownloadsPresenterImpl(
         subscriptions += view.refreshClicks().subscribe {
             invalidateApps()
         }
+        subscriptions += view.clearHistoryClicks().subscribe {
+            onClearHistory()
+        }
 
         when {
             capabilityDenied != null -> onReady()
@@ -180,6 +183,8 @@ class DownloadsPresenterImpl(
     private fun onReady() {
         val items = this.items
         val capability = capabilityDenied
+        val canClear = isCurrentUserOwner() && !items.isNullOrEmpty()
+        view?.setClearMenuVisible(canClear)
         when {
             capability != null -> {
                 view?.showCapabilityDenied(capability)
@@ -259,6 +264,51 @@ class DownloadsPresenterImpl(
     private fun onAppDeleted(item: Item) {
         this.items = items?.filter { it.id != item.id }
         onReady()
+    }
+
+    private fun onClearHistory() {
+        val current = items.orEmpty()
+        if (current.isEmpty()) return
+        view?.showProgress()
+        val appIds = current.map { it.appId }.distinct()
+        deleteNextBatch(appIds)
+    }
+
+    private fun deleteNextBatch(appIds: List<String>) {
+        if (appIds.isEmpty()) {
+            // Check if server has more pages left to clear.
+            subscriptions += interactor.listApps(offsetAppId = null)
+                .observeOn(schedulers.mainThread())
+                .subscribe(
+                    { remaining ->
+                        if (remaining.isEmpty()) {
+                            items = emptyList()
+                            isError = false
+                            onReady()
+                        } else {
+                            deleteNextBatch(remaining.map { it.appId }.distinct())
+                        }
+                    },
+                    {
+                        items = emptyList()
+                        isError = false
+                        onReady()
+                    }
+                )
+            return
+        }
+        val deletions = appIds.map { id ->
+            interactor.deleteDownloaded(id).ignoreElements()
+        }
+        subscriptions += io.reactivex.rxjava3.core.Completable.mergeDelayError(deletions)
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { deleteNextBatch(emptyList()) },
+                {
+                    view?.showDownloadRemovalFailed()
+                    invalidateApps()
+                }
+            )
     }
 
     override fun onRetryClick(item: Item) {

@@ -22,6 +22,7 @@ projectFilesBackup/
 !.idea/encodings.xml
 !.idea/inspectionProfiles/
 .kotlin/
+.acside/
 
 # Gradle files
 .gradle/

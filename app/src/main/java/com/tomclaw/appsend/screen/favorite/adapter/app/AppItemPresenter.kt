@@ -67,6 +67,8 @@ class AppItemPresenter(
             view.setOnClickListener(null)
         }
         view.setOnRetryListener { listener.onRetryClick(item) }
+        view.setShowRemove(item.showRemove)
+        view.setOnRemoveClickListener { listener.onRemoveClick(item) }
     }
 
 }

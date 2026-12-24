@@ -18,7 +18,6 @@ import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.gallery.GalleryItem
 import com.tomclaw.appsend.screen.gallery.createGalleryActivityIntent
 import com.tomclaw.appsend.screen.profile.createProfileActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -36,9 +35,6 @@ class ChatActivity : AppCompatActivity(), ChatPresenter.ChatRouter {
 
     @Inject
     lateinit var preferences: ChatPreferencesProvider
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val pickSingleImageLauncher =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -78,9 +74,6 @@ class ChatActivity : AppCompatActivity(), ChatPresenter.ChatRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-chat-screen")
-        }
     }
 
     override fun onStart() {

@@ -28,7 +28,6 @@ import com.tomclaw.appsend.screen.settings.createSettingsActivityIntent
 import com.tomclaw.appsend.screen.store.createStoreFragment
 import com.tomclaw.appsend.screen.topics.createTopicsFragment
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 import kotlin.system.exitProcess
 
@@ -36,9 +35,6 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
     @Inject
     lateinit var presenter: HomePresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private lateinit var homeView: HomeView
     private val handler: Handler = Handler(Looper.getMainLooper())
@@ -72,9 +68,6 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
         presenter.attachView(homeView)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-home-screen")
-        }
     }
 
     override fun showStoreFragment() {
@@ -173,6 +166,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
                     .replace(R.id.frame, fragment, tag)
                     .commitAllowingStateLoss()
                 resetAppBarLift()
+                refreshBackCallback()
             }
         }
         pendingFragmentRunnable = runnable
@@ -247,6 +241,23 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
 
     override fun setBackCallbackEnabled(enabled: Boolean) {
         backCallback.isEnabled = enabled
+    }
+
+    override fun canCurrentFragmentHandleBack(): Boolean {
+        val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+        return fragment?.canHandleBack() == true
+    }
+
+    override fun handleCurrentFragmentBack(): Boolean {
+        val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+        val handled = fragment?.onBackPressed() == true
+        refreshBackCallback()
+        return handled
+    }
+
+    fun refreshBackCallback() {
+        val currentTab = supportFragmentManager.findFragmentById(R.id.frame)?.tag
+        backCallback.isEnabled = currentTab != "fragment$INDEX_STORE" || canCurrentFragmentHandleBack()
     }
 
     override fun leaveScreen() {

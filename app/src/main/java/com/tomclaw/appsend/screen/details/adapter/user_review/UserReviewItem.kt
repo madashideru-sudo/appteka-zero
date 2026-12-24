@@ -13,4 +13,5 @@ data class UserReviewItem(
     val time: Long,
     val user: UserMark,
     val versionName: String? = null,
+    val rateId: Int = 0,
 ) : Item, Parcelable

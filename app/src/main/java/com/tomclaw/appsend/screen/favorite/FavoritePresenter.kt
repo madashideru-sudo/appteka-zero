@@ -6,7 +6,9 @@ import com.tomclaw.appsend.util.adapter.Item
 import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.screen.favorite.adapter.ItemListener
 import com.tomclaw.appsend.screen.favorite.adapter.app.AppItem
+import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.SchedulersFactory
+import io.reactivex.rxjava3.kotlin.Observables
 import com.tomclaw.appsend.util.getParcelableArrayListCompat
 import com.tomclaw.appsend.util.retryWhenNonAuthErrors
 import dagger.Lazy
@@ -44,6 +46,7 @@ interface FavoritePresenter : ItemListener {
 }
 
 class FavoritePresenterImpl(
+    private val userId: Int,
     private val interactor: FavoriteInteractor,
     private val adapterPresenter: Lazy<AdapterPresenter>,
     private val appConverter: AppConverter,
@@ -59,6 +62,7 @@ class FavoritePresenterImpl(
     private var items: List<AppItem>? =
         state?.getParcelableArrayListCompat(KEY_APPS, AppItem::class.java)
     private var isError: Boolean = state?.getBoolean(KEY_ERROR) == true
+    private var isOwner: Boolean = state?.getBoolean(KEY_IS_OWNER) == true
 
     private var pendingRemoval: PendingRemoval? = null
 
@@ -109,6 +113,7 @@ class FavoritePresenterImpl(
     override fun saveState() = Bundle().apply {
         putParcelableArrayList(KEY_APPS, items?.let { ArrayList(items.orEmpty()) })
         putBoolean(KEY_ERROR, isError)
+        putBoolean(KEY_IS_OWNER, isOwner)
     }
 
     override fun invalidateApps() {
@@ -117,12 +122,18 @@ class FavoritePresenterImpl(
     }
 
     private fun loadApps() {
-        subscriptions += interactor.listApps()
+        subscriptions += Observables.zip(
+            interactor.listApps(),
+            interactor.getUserBrief(),
+        )
             .observeOn(schedulers.mainThread())
             .doOnSubscribe { if (view?.isPullRefreshing() == false) view?.showProgress() }
             .doAfterTerminate { onReady() }
             .subscribe(
-                { onLoaded(it) },
+                { (apps, briefWrapper) ->
+                    isOwner = briefWrapper.userBrief?.id == userId
+                    onLoaded(apps)
+                },
                 {
                     it.printStackTrace()
                     onError()
@@ -144,7 +155,7 @@ class FavoritePresenterImpl(
     private fun onLoaded(entities: List<AppEntity>) {
         isError = false
         val newItems = entities
-            .map { appConverter.convert(it) }
+            .map { appConverter.convert(it).apply { showRemove = isOwner } }
             .toList()
             .apply { if (isNotEmpty()) last().hasMore = true }
         this.items = this.items
@@ -227,6 +238,10 @@ class FavoritePresenterImpl(
         loadApps(app.appId)
     }
 
+    override fun onRemoveClick(item: Item) {
+        onRemoveSwipe(item.id)
+    }
+
     private fun onRemoveSwipe(itemId: Long) {
         commitPendingRemoval(trackFailure = true)
         val current = items.orEmpty()
@@ -305,3 +320,4 @@ private data class PendingRemoval(
 
 private const val KEY_APPS = "apps"
 private const val KEY_ERROR = "error"
+private const val KEY_IS_OWNER = "is_owner"

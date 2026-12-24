@@ -649,6 +649,7 @@
     <string name="store_filter_reset">重置</string>
     <string name="store_filter_apply">应用</string>
     <string name="about_ai_notice">此构建版本几乎完全由 AI 制作</string>
+    <string name="search_sort_relevance">相关性</string>
     <string name="search_sort_last_update">最近更新</string>
     <string name="search_sort_downloads">下载量</string>
     <string name="search_sort_rating">评分</string>
@@ -671,7 +672,7 @@
     <string name="tag_blocked_snackbar">已屏蔽标签：%1$s</string>
     <string name="tag_unblocked_snackbar">已取消屏蔽标签：%1$s</string>
     <string name="content_filter_local_hint">已保存在此设备上。登录后可同步到你的账号。</string>
-    <string name="pref_title_grid_layout">网格视图</string>
+    <string name="pref_title_grid_layout">网格视图（实验性）</string>
     <string name="pref_summary_grid_layout">以紧凑网格布局显示应用</string>
 
     <string name="more_details">更多详情</string>
@@ -679,4 +680,13 @@
     <string name="local_downloads_empty">暂无本地下载记录</string>
     <string name="local_favorites_empty">暂无本地收藏应用</string>
     <string name="clear_history">清除记录</string>
+
+    <string name="delete_review_title">删除评价？</string>
+    <string name="delete_review_message">你对此应用的评分和评论将被永久删除。</string>
+    <string name="review_deleted">评价已删除</string>
+    <string name="clear_history_title">清空下载历史？</string>
+    <string name="clear_history_message">所有应用都将从下载历史中移除。</string>
+    <string name="pref_title_ai_summary">AI 摘要</string>
+    <string name="pref_summary_ai_summary">在应用页面显示 AI 生成的摘要卡片</string>
+    <string name="remove_from_favorites">从收藏中移除</string>
 </resources>

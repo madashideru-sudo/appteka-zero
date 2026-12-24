@@ -664,6 +664,7 @@
     <string name="store_filter_reset">Redefinir</string>
     <string name="store_filter_apply">Aplicar</string>
     <string name="about_ai_notice">Esta build foi quase toda feita por IA</string>
+    <string name="search_sort_relevance">Relevância</string>
     <string name="search_sort_last_update">Última atualização</string>
     <string name="search_sort_downloads">Downloads</string>
     <string name="search_sort_rating">Avaliação</string>
@@ -686,7 +687,7 @@
     <string name="tag_blocked_snackbar">Tag bloqueada: %1$s</string>
     <string name="tag_unblocked_snackbar">Tag desbloqueada: %1$s</string>
     <string name="content_filter_local_hint">Salvo neste dispositivo. Entre em uma conta para sincronizar.</string>
-    <string name="pref_title_grid_layout">Visualização em grade</string>
+    <string name="pref_title_grid_layout">Visualização em grade (Experimental)</string>
     <string name="pref_summary_grid_layout">Exibir aplicativos em uma grade compacta</string>
 
     <string name="more_details">Mais detalhes</string>
@@ -694,4 +695,13 @@
     <string name="local_downloads_empty">Nenhum histórico de downloads local ainda</string>
     <string name="local_favorites_empty">Nenhum aplicativo favorito local ainda</string>
     <string name="clear_history">Limpar histórico</string>
+
+    <string name="delete_review_title">Excluir avaliação?</string>
+    <string name="delete_review_message">Sua nota e comentário para este app serão excluídos permanentemente.</string>
+    <string name="review_deleted">Avaliação excluída</string>
+    <string name="clear_history_title">Limpar histórico de downloads?</string>
+    <string name="clear_history_message">Todos os apps serão removidos do seu histórico de downloads.</string>
+    <string name="pref_title_ai_summary">Resumo da IA</string>
+    <string name="pref_summary_ai_summary">Exibir cartão de resumo gerado por IA nas páginas dos apps</string>
+    <string name="remove_from_favorites">Remover dos favoritos</string>
 </resources>

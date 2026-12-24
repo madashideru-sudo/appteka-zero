@@ -16,7 +16,6 @@ import com.tomclaw.appsend.R
 import com.tomclaw.appsend.install.InstallRequest
 import com.tomclaw.appsend.install.createInstallActivityIntent
 import com.tomclaw.appsend.install.createInstallConfirmationIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.GROUP_NOTIFICATIONS
 import com.tomclaw.appsend.util.NotificationIconHolder
 import com.tomclaw.appsend.util.crc32
@@ -60,7 +59,6 @@ interface DownloadNotifications {
 
 class DownloadNotificationsImpl(
     private val context: Context,
-    private val analytics: Analytics,
 ) : DownloadNotifications {
 
     private val notificationManager =
@@ -186,7 +184,6 @@ class DownloadNotificationsImpl(
             }
         }, { error ->
             logDebug("[download notification] Error: $error")
-            analytics.trackException(error, mapOf("reason" to "Download status subscription error"))
             notificationManager.cancel(notificationId)
         })
     }

@@ -170,6 +170,10 @@ interface DetailsResourceProvider {
 
     fun unknownAuthorName(): String
 
+    fun reviewDeletedText(): String
+
+    fun reviewDeleteErrorText(): String
+
 }
 
 class DetailsResourceProviderImpl(
@@ -547,6 +551,14 @@ class DetailsResourceProviderImpl(
 
     override fun unknownAuthorName(): String {
         return resources.getString(R.string.edition_unknown_publisher)
+    }
+
+    override fun reviewDeletedText(): String {
+        return resources.getString(R.string.review_deleted)
+    }
+
+    override fun reviewDeleteErrorText(): String {
+        return resources.getString(R.string.error_rating_deletion)
     }
 
 }

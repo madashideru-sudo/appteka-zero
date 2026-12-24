@@ -13,7 +13,6 @@ import com.tomclaw.appsend.core.RatingScope
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.profile.createProfileActivityIntent
 import com.tomclaw.appsend.screen.ratings.di.RatingsModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -28,9 +27,6 @@ class RatingsActivity : AppCompatActivity(), RatingsPresenter.RatingsRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private var appLabel: String = ""
 
@@ -68,9 +64,6 @@ class RatingsActivity : AppCompatActivity(), RatingsPresenter.RatingsRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-ratings-screen")
-        }
     }
 
     override fun onStart() {

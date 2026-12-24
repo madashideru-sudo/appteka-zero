@@ -12,7 +12,6 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.reviews.di.ReviewsModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -27,9 +26,6 @@ class ReviewsActivity : AppCompatActivity(), ReviewsPresenter.ReviewsRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val invalidateDetailsResultLauncher =
         registerForActivityResult(StartActivityForResult()) { result ->
@@ -55,9 +51,6 @@ class ReviewsActivity : AppCompatActivity(), ReviewsPresenter.ReviewsRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-reviews-screen")
-        }
     }
 
     override fun onStart() {

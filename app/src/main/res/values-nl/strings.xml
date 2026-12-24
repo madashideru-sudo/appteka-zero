@@ -673,6 +673,7 @@
     <string name="store_filter_reset">Herstellen</string>
     <string name="store_filter_apply">Toepassen</string>
     <string name="about_ai_notice">Deze build is bijna volledig gemaakt door AI</string>
+    <string name="search_sort_relevance">Relevantie</string>
     <string name="search_sort_last_update">Laatste update</string>
     <string name="search_sort_downloads">Downloads</string>
     <string name="search_sort_rating">Beoordeling</string>
@@ -695,7 +696,7 @@
     <string name="tag_blocked_snackbar">Tag geblokkeerd: %1$s</string>
     <string name="tag_unblocked_snackbar">Tag gedeblokkeerd: %1$s</string>
     <string name="content_filter_local_hint">Opgeslagen op dit apparaat. Meld je aan om te synchroniseren.</string>
-    <string name="pref_title_grid_layout">Rasterweergave</string>
+    <string name="pref_title_grid_layout">Rasterweergave (Experimenteel)</string>
     <string name="pref_summary_grid_layout">Apps weergeven in een compact raster</string>
 
     <string name="more_details">Meer details</string>
@@ -703,4 +704,13 @@
     <string name="local_downloads_empty">Nog geen lokale downloadgeschiedenis</string>
     <string name="local_favorites_empty">Nog geen lokale favoriete apps</string>
     <string name="clear_history">Geschiedenis wissen</string>
+
+    <string name="delete_review_title">Beoordeling verwijderen?</string>
+    <string name="delete_review_message">Je beoordeling en reactie voor deze app worden definitief verwijderd.</string>
+    <string name="review_deleted">Beoordeling verwijderd</string>
+    <string name="clear_history_title">Downloadgeschiedenis wissen?</string>
+    <string name="clear_history_message">Alle apps worden uit je downloadgeschiedenis verwijderd.</string>
+    <string name="pref_title_ai_summary">AI-samenvatting</string>
+    <string name="pref_summary_ai_summary">Toon AI-samenvattingskaart op app-pagina\'s</string>
+    <string name="remove_from_favorites">Verwijderen uit favorieten</string>
 </resources>

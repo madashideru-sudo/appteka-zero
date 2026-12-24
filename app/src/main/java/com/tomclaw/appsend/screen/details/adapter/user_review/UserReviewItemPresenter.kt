@@ -24,6 +24,13 @@ class UserReviewItemPresenter(
         view.setDate(date)
         view.setReview(item.text)
         view.setOnEditListener { listener.onRateClick(item.score.toFloat(), item.text) }
+        view.setOnDeleteListener(
+            if (item.rateId > 0) {
+                { listener.onDeleteReviewClick(item.rateId) }
+            } else {
+                null
+            }
+        )
     }
 
 }

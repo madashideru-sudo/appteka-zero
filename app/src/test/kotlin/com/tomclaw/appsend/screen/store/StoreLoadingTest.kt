@@ -6,7 +6,6 @@ import com.tomclaw.appsend.categories.CategoryConverterImpl
 import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.dto.AppsPage
 import com.tomclaw.appsend.screen.store.adapter.app.AppItem
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.adapter.AdapterPresenter
 import dagger.Lazy
@@ -195,7 +194,6 @@ class StoreLoadingTest {
         },
         adapterPresenter = Lazy { adapterPresenter },
         appConverter = appConverter,
-        analytics = stub<Analytics> { _, _ -> null },
         schedulers = object : SchedulersFactory {
             override fun io(): Scheduler = Schedulers.trampoline()
             override fun mainThread(): Scheduler = Schedulers.trampoline()

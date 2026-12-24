@@ -14,7 +14,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.download.DownloadNotifications
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 /**
@@ -28,9 +27,6 @@ class InstallFailureActivity : AppCompatActivity() {
 
     @Inject
     lateinit var notifications: DownloadNotifications
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private var dialog: AlertDialog? = null
 
@@ -98,7 +94,6 @@ class InstallFailureActivity : AppCompatActivity() {
         try {
             startActivity(intent)
         } catch (ex: ActivityNotFoundException) {
-            analytics.trackException(ex, mapOf("reason" to "No screen for install failure action"))
         }
     }
 

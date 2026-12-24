@@ -12,10 +12,10 @@ import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
+import com.tomclaw.appsend.screen.home.HomeActivity
 import com.tomclaw.appsend.screen.home.HomeFragment
 import com.tomclaw.appsend.screen.settings.createContentFilterIntent
 import com.tomclaw.appsend.screen.store.di.StoreModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -34,9 +34,6 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
     @Inject
     lateinit var preferences: StorePreferencesProvider
 
-    @Inject
-    lateinit var analytics: Analytics
-
     private var storeView: StoreViewImpl? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,9 +46,6 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
 
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-store-fragment")
-        }
     }
 
     override fun onCreateView(
@@ -77,6 +71,7 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
         super.onResume()
         presenter.onResume()
         storeView?.applyLayoutMode()
+        (activity as? HomeActivity)?.refreshBackCallback()
     }
 
     override fun onStart() {
@@ -132,6 +127,18 @@ class StoreFragment : Fragment(), StorePresenter.StoreRouter, HomeFragment {
     override fun onReselect() {
         presenter.scrollToTop()
         presenter.invalidateApps()
+    }
+
+    override fun canHandleBack(): Boolean = presenter.hasActiveCategory()
+
+    override fun onBackPressed(): Boolean {
+        val handled = presenter.onBackPressed()
+        (activity as? HomeActivity)?.refreshBackCallback()
+        return handled
+    }
+
+    override fun onBackStateChanged() {
+        (activity as? HomeActivity)?.refreshBackCallback()
     }
 
 }

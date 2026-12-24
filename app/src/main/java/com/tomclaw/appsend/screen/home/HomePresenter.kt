@@ -19,8 +19,6 @@ import com.tomclaw.appsend.util.logDebug
 import io.reactivex.rxjava3.disposables.SerialDisposable
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.getParcelableCompat
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.kotlin.plusAssign
 
@@ -76,6 +74,10 @@ interface HomePresenter {
 
         fun setBackCallbackEnabled(enabled: Boolean)
 
+        fun canCurrentFragmentHandleBack(): Boolean = false
+
+        fun handleCurrentFragmentBack(): Boolean = false
+
         fun leaveScreen()
 
         fun exitApp()
@@ -88,7 +90,6 @@ interface HomePresenter {
 
 class HomePresenterImpl(
     startAction: String?,
-    private val bananalytics: Bananalytics,
     private val interactor: HomeInteractor,
     private val moderationProvider: ModerationProvider,
     private val capabilitiesProvider: UserCapabilitiesProvider,
@@ -192,9 +193,10 @@ class HomePresenterImpl(
             INDEX_PROFILE -> "Profile"
             else -> "Unknown"
         }
-        bananalytics.leaveBreadcrumb("Tab: $tabName", BreadcrumbCategory.USER_ACTION)
-        // Enable back callback only when not on Store tab (to switch to Store first)
-        router?.setBackCallbackEnabled(safeIndex != INDEX_STORE)
+        // Enable back callback when not on Store tab, or when Store has an active category/section
+        router?.setBackCallbackEnabled(
+            safeIndex != INDEX_STORE || router?.canCurrentFragmentHandleBack() == true
+        )
         when (safeIndex) {
             INDEX_STORE -> {
                 router?.showStoreFragment()
@@ -418,6 +420,9 @@ class HomePresenterImpl(
     }
 
     override fun onBackPressed() {
+        if (router?.handleCurrentFragmentBack() == true) {
+            return
+        }
         if (tabIndex != INDEX_STORE) {
             view?.selectStoreTab()
         } else {

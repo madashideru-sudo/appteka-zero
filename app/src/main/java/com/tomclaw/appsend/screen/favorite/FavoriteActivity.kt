@@ -12,7 +12,6 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.details.createDetailsActivityIntent
 import com.tomclaw.appsend.screen.favorite.di.FavoriteModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -27,9 +26,6 @@ class FavoriteActivity : AppCompatActivity(), FavoritePresenter.FavoriteRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val invalidateDetailsResultLauncher =
         registerForActivityResult(StartActivityForResult()) { result ->
@@ -55,9 +51,6 @@ class FavoriteActivity : AppCompatActivity(), FavoritePresenter.FavoriteRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-favorite-screen")
-        }
     }
 
     override fun onStart() {

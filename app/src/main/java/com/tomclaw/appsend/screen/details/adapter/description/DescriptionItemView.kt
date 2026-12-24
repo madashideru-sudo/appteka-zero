@@ -52,7 +52,7 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
     private val descriptionTitle: View = view.findViewById(R.id.description_title)
     private val description: TextView = view.findViewById(R.id.description)
     private val translateButton: MaterialButton = view.findViewById(R.id.translate_button)
-    private val googlePlayButton: View = view.findViewById(R.id.google_play_button)
+    private val googlePlayButton: View? = null
     private val appVersion: TextView = view.findViewById(R.id.app_version)
     private val versionsButton: View = view.findViewById(R.id.versions_button)
     private val versionsButtonText: TextView = view.findViewById(R.id.versions_button_text)
@@ -78,7 +78,7 @@ class DescriptionItemViewHolder(view: View) : BaseItemViewHolder(view), Descript
 
     init {
         translateButton.setOnClickListener { translateClickListener?.invoke() }
-        googlePlayButton.setOnClickListener { googlePlayClickListener?.invoke() }
+        googlePlayButton?.setOnClickListener { googlePlayClickListener?.invoke() }
         versionsButton.setOnClickListener { versionsClickListener?.invoke() }
         moreDetailsButton.setOnClickListener { moreDetailsClickListener?.invoke() }
         sourceUrl.movementMethod = LinkMovementMethod.getInstance()

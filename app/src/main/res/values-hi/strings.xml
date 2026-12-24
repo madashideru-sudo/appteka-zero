@@ -663,6 +663,7 @@
     <string name="store_filter_reset">रीसेट</string>
     <string name="store_filter_apply">लागू करें</string>
     <string name="about_ai_notice">यह बिल्ड लगभग पूरी तरह से AI द्वारा बनाया गया है</string>
+    <string name="search_sort_relevance">प्रासंगिकता</string>
     <string name="search_sort_last_update">अंतिम अपडेट</string>
     <string name="search_sort_downloads">डाउनलोड</string>
     <string name="search_sort_rating">रेटिंग</string>
@@ -685,7 +686,7 @@
     <string name="tag_blocked_snackbar">टैग ब्लॉक किया गया: %1$s</string>
     <string name="tag_unblocked_snackbar">टैग अनब्लॉक किया गया: %1$s</string>
     <string name="content_filter_local_hint">इस डिवाइस पर सहेजा गया। खाते से सिंक करने के लिए साइन इन करें।</string>
-    <string name="pref_title_grid_layout">ग्रिड दृश्य</string>
+    <string name="pref_title_grid_layout">ग्रिड दृश्य (प्रायोगिक)</string>
     <string name="pref_summary_grid_layout">ऐप्स को कॉम्पैक्ट ग्रिड में दिखाएँ</string>
 
     <string name="more_details">अधिक विवरण</string>
@@ -693,4 +694,13 @@
     <string name="local_downloads_empty">अभी कोई स्थानीय डाउनलोड इतिहास नहीं है</string>
     <string name="local_favorites_empty">अभी कोई स्थानीय पसंदीदा ऐप नहीं है</string>
     <string name="clear_history">इतिहास साफ़ करें</string>
+
+    <string name="delete_review_title">समीक्षा हटाएं?</string>
+    <string name="delete_review_message">इस ऐप के लिए आपकी रेटिंग और टिप्पणी स्थायी रूप से हटा दी जाएगी।</string>
+    <string name="review_deleted">समीक्षा हटाई गई</string>
+    <string name="clear_history_title">डाउनलोड इतिहास साफ़ करें?</string>
+    <string name="clear_history_message">सभी ऐप आपके डाउनलोड इतिहास से हटा दिए जाएंगे।</string>
+    <string name="pref_title_ai_summary">AI सारांश</string>
+    <string name="pref_summary_ai_summary">ऐप पेजों पर AI द्वारा तैयार सारांश कार्ड दिखाएं</string>
+    <string name="remove_from_favorites">पसंदीदा से हटाएं</string>
 </resources>

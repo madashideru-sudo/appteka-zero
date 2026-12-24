@@ -34,7 +34,6 @@ import com.tomclaw.appsend.upload.UploadApk
 import com.tomclaw.appsend.upload.UploadInfo
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.upload.createUploadIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.getParcelableExtraCompat
 import javax.inject.Inject
 import javax.inject.Named
@@ -53,9 +52,6 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
 
     @Inject
     lateinit var preferences: UploadPreferencesProvider
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val authLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -119,9 +115,6 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-upload-screen")
-        }
     }
 
     override fun onStart() {
@@ -187,7 +180,6 @@ class UploadActivity : AppCompatActivity(), UploadPresenter.UploadRouter {
     private fun doStartUpload(pkg: UploadPackage, apk: UploadApk?, info: UploadInfo) {
         val intent = createUploadIntent(context = this, pkg, apk, info)
         ContextCompat.startForegroundService(this, intent)
-        analytics.trackEvent("upload-start")
     }
 
     private data class UploadParams(

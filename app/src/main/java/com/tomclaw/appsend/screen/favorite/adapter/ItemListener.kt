@@ -10,4 +10,6 @@ interface ItemListener {
 
     fun onLoadMore(item: Item)
 
+    fun onRemoveClick(item: Item) {}
+
 }

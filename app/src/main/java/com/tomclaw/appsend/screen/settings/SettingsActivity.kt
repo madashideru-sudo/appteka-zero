@@ -9,14 +9,10 @@ import androidx.preference.PreferenceScreen
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.settings.di.SettingsActivityModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class SettingsActivity : AppCompatActivity(),
     PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
-
-    @Inject
-    lateinit var analytics: Analytics
 
     override fun onCreate(savedInstanceState: Bundle?) {
         appComponent
@@ -30,7 +26,6 @@ class SettingsActivity : AppCompatActivity(),
         setupToolbar()
 
         if (savedInstanceState == null) {
-            analytics.trackEvent("open-settings-screen")
             supportFragmentManager.beginTransaction()
                 .replace(R.id.content, SettingsFragment())
                 .commit()

@@ -34,7 +34,6 @@ import com.tomclaw.appsend.screen.permissions.createPermissionsActivityIntent
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.upload.UploadApk
 import com.tomclaw.appsend.upload.UploadPackage
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.editionRef
 import java.io.File
 import javax.inject.Inject
@@ -49,9 +48,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     @Inject
     lateinit var preferences: InstalledPreferencesProvider
@@ -79,7 +75,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
         }
 
     private val downloadLauncher = DownloadLauncher(this, deliver = { appDelivery.deliver(it) }) {
-        analytics.trackEvent("installed-update-app")
     }
 
     // Everyone who asked while the question is open gets its answer.
@@ -122,13 +117,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            if (picker) {
-                analytics.trackEvent("open-select-app-screen")
-            } else {
-                analytics.trackEvent("open-installed-screen")
-            }
-        }
     }
 
     override fun onStart() {
@@ -164,13 +152,11 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
             finishOnly = true
         )
         invalidateDetailsResultLauncher.launch(intent)
-        analytics.trackEvent("installed-app-update")
     }
 
     override fun openUploadScreen(pkg: UploadPackage, apk: UploadApk) {
         val intent = createUploadActivityIntent(context = this, pkg, apk, info = null)
         startActivity(intent)
-        analytics.trackEvent("installed-app-upload")
     }
 
     override fun searchGooglePlay(packageName: String) {
@@ -188,7 +174,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
                 presenter.showSnackbar(getString(R.string.no_app_for_link))
             }
         }
-        analytics.trackEvent("installed-open-google-play")
     }
 
     override fun searchAppteka(packageName: String, editionKey: String?, title: String) {
@@ -201,7 +186,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
             finishOnly = true
         )
         invalidateDetailsResultLauncher.launch(intent)
-        analytics.trackEvent("installed-search-appteka")
     }
 
     override fun launchApp(packageName: String) {
@@ -216,7 +200,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
         if (!launched) {
             presenter.showSnackbar(resources.getString(R.string.non_launchable_package))
         }
-        analytics.trackEvent("installed-launch-app")
     }
 
     override fun openShareApk(uri: Uri, fileName: String) {
@@ -232,7 +215,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
                 resources.getText(R.string.send_to)
             )
         )
-        analytics.trackEvent("installed-share-apk")
     }
 
     override fun openShareBluetooth(uri: Uri, fileName: String) {
@@ -249,13 +231,11 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
                 resources.getText(R.string.send_to)
             )
         )
-        analytics.trackEvent("installed-share-bluetooth")
     }
 
     override fun openPermissionsScreen(permissions: List<String>) {
         val intent = createPermissionsActivityIntent(context = this, permissions)
         startActivity(intent)
-        analytics.trackEvent("installed-open-permissions")
     }
 
     override fun openSystemDetailsScreen(packageName: String) {
@@ -265,7 +245,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
             .setData("package:$packageName".toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         invalidateDetailsResultLauncher.launch(intent)
-        analytics.trackEvent("installed-system-details")
     }
 
     override fun removeApp(packageName: String) {
@@ -378,7 +357,6 @@ class InstalledActivity : AppCompatActivity(), InstalledPresenter.InstalledRoute
         val packageUri = "package:$packageName".toUri()
         val uninstallIntent = Intent(Intent.ACTION_DELETE, packageUri)
         invalidateDetailsResultLauncher.launch(uninstallIntent)
-        analytics.trackEvent("installed-delete-app")
     }
 
     private fun createFileExternalUri(file: File): Uri {

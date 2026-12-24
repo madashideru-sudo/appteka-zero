@@ -50,6 +50,7 @@ import com.tomclaw.appsend.util.svgToDrawable
 import io.reactivex.rxjava3.core.Observable
 
 enum class SearchSortOrder(val labelRes: Int) {
+    RELEVANCE(R.string.search_sort_relevance),
     LAST_UPDATE(R.string.search_sort_last_update),
     DOWNLOADS(R.string.search_sort_downloads),
     RATING(R.string.search_sort_rating),

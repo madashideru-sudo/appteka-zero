@@ -46,6 +46,7 @@ class FavoriteModule(
         appConverter: AppConverter,
         schedulers: SchedulersFactory
     ): FavoritePresenter = FavoritePresenterImpl(
+        userId,
         interactor,
         adapterPresenter,
         appConverter,

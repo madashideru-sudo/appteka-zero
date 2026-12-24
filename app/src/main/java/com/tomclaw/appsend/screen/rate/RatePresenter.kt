@@ -6,8 +6,6 @@ import com.tomclaw.appsend.core.HostProvider
 import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.filterCapabilityErrors
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import io.reactivex.rxjava3.kotlin.plusAssign
 import java.util.Locale
@@ -41,7 +39,6 @@ class RatePresenterImpl(
     private val userBrief: UserBrief,
     startRating: Float,
     startReview: String,
-    private val bananalytics: Bananalytics,
     private val interactor: RateInteractor,
     private val locale: Locale,
     private val resourceProvider: RateResourceProvider,
@@ -103,7 +100,6 @@ class RatePresenterImpl(
     }
 
     private fun onSubmitReview() {
-        bananalytics.leaveBreadcrumb("Submit review: rating=$rating", BreadcrumbCategory.USER_ACTION)
         // Validate before submitting
         if (!isValidForSubmit()) {
             if (rating < 4) {
@@ -128,7 +124,6 @@ class RatePresenterImpl(
     }
 
     private fun onReviewSubmitError(ex: Throwable) {
-        bananalytics.leaveBreadcrumb("Review submit error", BreadcrumbCategory.ERROR)
         view?.showContent()
         ex.filterCapabilityErrors(
             authError = { view?.showUnauthorizedError() },

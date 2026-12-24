@@ -1,6 +1,7 @@
 package com.tomclaw.appsend.screen.search
 
 import android.os.Bundle
+import java.text.Normalizer
 import com.tomclaw.appsend.categories.CategoriesInteractor
 import com.tomclaw.appsend.categories.Category
 import com.tomclaw.appsend.categories.CategoryConverter
@@ -17,7 +18,6 @@ import com.tomclaw.appsend.screen.store.StorePreferencesProvider
 import com.tomclaw.appsend.screen.store.adapter.ItemListener
 import com.tomclaw.appsend.screen.store.adapter.app.AppItem
 import com.tomclaw.appsend.screen.store.normalizeBlockedTag
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.adapter.AdapterPresenter
 import com.tomclaw.appsend.util.adapter.Item
@@ -74,7 +74,6 @@ class SearchPresenterImpl(
     private val dropdownItemConverter: CategoryDropdownItemConverter,
     private val adapterPresenter: Lazy<AdapterPresenter>,
     private val appConverter: AppConverter,
-    private val analytics: Analytics,
     private val schedulers: SchedulersFactory,
     private val preferences: StorePreferencesProvider,
     initialTags: List<String>,
@@ -172,7 +171,6 @@ class SearchPresenterImpl(
         }
         subscriptions += view.refreshClicks().subscribe {
             invalidateSearch()
-            analytics.trackEvent("search-refresh")
         }
         subscriptions += view.queryTextChanges()
             .subscribe { text ->
@@ -185,44 +183,35 @@ class SearchPresenterImpl(
             onCriteriaChanged()
         }
         subscriptions += view.tagSuggestionClicks().subscribe { tag ->
-            analytics.trackEvent("search-tag-suggestion")
             addTag(tag)
         }
         subscriptions += view.tagLongClicks().subscribe { tag ->
             router?.openBlockTagDialog(tag)
         }
         subscriptions += view.customTagClicks().subscribe { tag ->
-            analytics.trackEvent("search-tag-custom")
             addTag(tag)
         }
         subscriptions += view.popularTagClicks().subscribe { tag ->
-            analytics.trackEvent("search-popular-tag")
             addTag(tag)
         }
         subscriptions += view.moreTagsClicks().subscribe {
             popularTagsShown += POPULAR_TAGS_PAGE
-            analytics.trackEvent("search-more-tags")
             bindTags()
         }
         subscriptions += view.searchActions().subscribe {
-            analytics.trackEvent("search-ime-action")
             rememberActions.onNext(Unit)
         }
         subscriptions += view.historyClicks().subscribe { item ->
-            analytics.trackEvent("search-history-item")
             applyHistoryItem(item)
         }
         subscriptions += view.historyRemoveClicks().subscribe { item ->
-            analytics.trackEvent("search-history-remove")
             bindHistoryFrom(searchInteractor.removeFromHistory(item.toEntry()))
         }
         subscriptions += view.historyClearClicks().subscribe {
-            analytics.trackEvent("search-history-clear")
             bindHistoryFrom(searchInteractor.clearHistory())
         }
         subscriptions += view.moreHistoryClicks().subscribe {
             historyShown += HISTORY_PAGE_MORE
-            analytics.trackEvent("search-more-history")
             bindHistory()
         }
 
@@ -324,10 +313,8 @@ class SearchPresenterImpl(
         if (categoryId == (category?.id ?: 0)) return
         val item = dropdownItems.find { it.id == categoryId } ?: return
         category = if (categoryId == 0) {
-            analytics.trackEvent("search-category-cleared")
             null
         } else {
-            analytics.trackEvent("search-category-selected")
             CategoryItem(id = item.id, title = item.title, icon = item.iconSvg ?: "")
         }
         view?.setSelectedCategory(item)
@@ -340,7 +327,6 @@ class SearchPresenterImpl(
         if (order == sortOrder) return
         sortOrder = order
         view?.setSortOrder(order)
-        analytics.trackEvent("search-sort-${order.name.lowercase()}")
         if (hasCriteria && rawEntities.isNotEmpty()) {
             applyFiltersAndBind(scrollToTop = true)
         }
@@ -431,7 +417,6 @@ class SearchPresenterImpl(
             router?.leaveScreen()
             return
         }
-        analytics.trackEvent("search-reset")
         query = ""
         tags = emptyList()
         view?.setQueryText("")
@@ -602,10 +587,80 @@ class SearchPresenterImpl(
     }
 
     private fun sortEntities(entities: List<AppEntity>): List<AppEntity> = when (sortOrder) {
+        SearchSortOrder.RELEVANCE -> sortByRelevance(entities, query)
         SearchSortOrder.LAST_UPDATE -> entities.sortedByDescending { it.time }
         SearchSortOrder.DOWNLOADS -> entities.sortedByDescending { it.downloads }
         SearchSortOrder.RATING -> entities.sortedByDescending { it.rating }
         SearchSortOrder.SIZE -> entities.sortedByDescending { it.size }
+    }
+
+    private fun sortByRelevance(entities: List<AppEntity>, rawQuery: String): List<AppEntity> {
+        val normalizedQuery = normalizeSearchText(rawQuery)
+        if (normalizedQuery.isEmpty()) return entities
+        val tokens = normalizedQuery.split(TOKEN_SPLIT_REGEX).filter { it.isNotEmpty() }
+        return entities.sortedWith(
+            compareByDescending<AppEntity> { relevanceScore(it, normalizedQuery, tokens) }
+                .thenByDescending { it.downloads }
+                .thenByDescending { it.time }
+        )
+    }
+
+    private fun relevanceScore(
+        entity: AppEntity,
+        normalizedQuery: String,
+        tokens: List<String>,
+    ): Int {
+        val title = normalizeSearchText(entity.title)
+        val pkg = normalizeSearchText(entity.packageName)
+        val titleTokens = title.split(TOKEN_SPLIT_REGEX).filter { it.isNotEmpty() }
+        val pkgTokens = pkg.split(TOKEN_SPLIT_REGEX).filter { it.isNotEmpty() }
+        var score = 0
+
+        // App name (title) matches have highest priority
+        when {
+            title == normalizedQuery -> score += 1000
+            title.startsWith(normalizedQuery) -> score += 700
+            titleTokens.any { it == normalizedQuery } -> score += 550
+            title.contains(normalizedQuery) -> score += 400
+        }
+
+        // Package name matches come right after title matches
+        when {
+            pkg == normalizedQuery -> score += 350
+            pkgTokens.any { it == normalizedQuery } -> score += 280
+            pkg.contains(normalizedQuery) -> score += 180
+        }
+
+        // Multi-word token matching
+        if (tokens.size > 1) {
+            var matchedTitleTokens = 0
+            for (token in tokens) {
+                when {
+                    titleTokens.any { it == token } -> {
+                        score += 120
+                        matchedTitleTokens++
+                    }
+                    title.contains(token) -> {
+                        score += 60
+                        matchedTitleTokens++
+                    }
+                }
+                when {
+                    pkgTokens.any { it == token } -> score += 45
+                    pkg.contains(token) -> score += 20
+                }
+            }
+            if (matchedTitleTokens == tokens.size) {
+                score += 200
+            }
+        }
+
+        return score
+    }
+
+    private fun normalizeSearchText(text: String): String {
+        val decomposed = Normalizer.normalize(text.trim().lowercase(), Normalizer.Form.NFD)
+        return DIACRITICS_REGEX.replace(decomposed, "")
     }
 
     private fun finishBind(entities: List<AppEntity>, scrollToTop: Boolean) {
@@ -746,3 +801,5 @@ private const val POPULAR_TAGS_PAGE = 30
 private const val SUGGESTIONS_COUNT = 8
 private const val META_CHECK_CONCURRENCY = 4
 private val TAG_SEPARATORS = Regex("[,\\s]+")
+private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
+private val TOKEN_SPLIT_REGEX = Regex("[\\s._\\-:]+")

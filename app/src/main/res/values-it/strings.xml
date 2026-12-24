@@ -665,6 +665,7 @@
     <string name="store_filter_reset">Reimposta</string>
     <string name="store_filter_apply">Applica</string>
     <string name="about_ai_notice">Questa build è quasi interamente realizzata dall\'IA</string>
+    <string name="search_sort_relevance">Rilevanza</string>
     <string name="search_sort_last_update">Ultimo aggiornamento</string>
     <string name="search_sort_downloads">Download</string>
     <string name="search_sort_rating">Valutazione</string>
@@ -687,7 +688,7 @@
     <string name="tag_blocked_snackbar">Tag bloccato: %1$s</string>
     <string name="tag_unblocked_snackbar">Tag sbloccato: %1$s</string>
     <string name="content_filter_local_hint">Salvato su questo dispositivo. Accedi per sincronizzare con il tuo account.</string>
-    <string name="pref_title_grid_layout">Vista a griglia</string>
+    <string name="pref_title_grid_layout">Vista a griglia (Sperimentale)</string>
     <string name="pref_summary_grid_layout">Mostra le app in una griglia compatta</string>
 
     <string name="more_details">Altri dettagli</string>
@@ -695,4 +696,13 @@
     <string name="local_downloads_empty">Nessuna cronologia di download locale</string>
     <string name="local_favorites_empty">Nessuna app preferita locale</string>
     <string name="clear_history">Cancella cronologia</string>
+
+    <string name="delete_review_title">Eliminare la recensione?</string>
+    <string name="delete_review_message">La tua valutazione e il commento per questa app verranno eliminati definitivamente.</string>
+    <string name="review_deleted">Recensione eliminata</string>
+    <string name="clear_history_title">Cancellare la cronologia dei download?</string>
+    <string name="clear_history_message">Tutte le app verranno rimosse dalla cronologia dei download.</string>
+    <string name="pref_title_ai_summary">Riepilogo IA</string>
+    <string name="pref_summary_ai_summary">Mostra la scheda di riepilogo IA nelle pagine delle app</string>
+    <string name="remove_from_favorites">Rimuovi dai preferiti</string>
 </resources>

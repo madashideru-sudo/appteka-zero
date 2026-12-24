@@ -81,7 +81,6 @@ import com.tomclaw.appsend.screen.details.adapter.whats_new.WhatsNewItemPresente
 import com.tomclaw.appsend.util.PackageObserver
 import com.tomclaw.appsend.util.PerActivity
 import com.tomclaw.appsend.util.SchedulersFactory
-import com.tomclaw.bananalytics.Bananalytics
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -105,7 +104,6 @@ class DetailsModule(
     @Provides
     @PerActivity
     internal fun providePresenter(
-        bananalytics: Bananalytics,
         interactor: DetailsInteractor,
         resourceProvider: DetailsResourceProvider,
         abiResourceProvider: AbiResourceProvider,
@@ -114,7 +112,8 @@ class DetailsModule(
         packageObserver: PackageObserver,
         installedAppProvider: InstalledAppProvider,
         appDelivery: AppDelivery,
-        schedulers: SchedulersFactory
+        schedulers: SchedulersFactory,
+        preferences: DetailsPreferencesProvider,
     ): DetailsPresenter = DetailsPresenterImpl(
         appId,
         packageName,
@@ -122,7 +121,6 @@ class DetailsModule(
         moderation,
         finishOnly,
         openReview,
-        bananalytics,
         interactor,
         resourceProvider,
         abiResourceProvider,
@@ -133,17 +131,17 @@ class DetailsModule(
         appDelivery,
         schedulers,
         state,
-        LocalProfileStore(context)
+        LocalProfileStore(context),
+        preferences,
     )
 
     @Provides
     @PerActivity
     internal fun provideInteractor(
-        bananalytics: Bananalytics,
         api: StoreApi,
         locale: Locale,
         schedulers: SchedulersFactory
-    ): DetailsInteractor = DetailsInteractorImpl(bananalytics, api, locale, schedulers)
+    ): DetailsInteractor = DetailsInteractorImpl(api, locale, schedulers)
 
     @Provides
     @PerActivity

@@ -107,6 +107,11 @@ class ProfilePresenterImpl(
         state?.getParcelableCompat(KEY_PROFILE, ProfileData::class.java)
     private var uploads: ArrayList<AppEntity>? =
         state?.getParcelableArrayListCompat(KEY_UPLOADS, AppEntity::class.java)
+    private var downloadsList: ArrayList<AppEntity>? =
+        state?.getParcelableArrayListCompat(KEY_DOWNLOADS, AppEntity::class.java)
+    private var favoritesList: ArrayList<AppEntity>? =
+        state?.getParcelableArrayListCompat(KEY_FAVORITES, AppEntity::class.java)
+    private var needsShelfRefresh: Boolean = false
 
     private val items = ArrayList<Item>()
 
@@ -164,17 +169,26 @@ class ProfilePresenterImpl(
     override fun saveState() = Bundle().apply {
         putParcelable(KEY_PROFILE, profile)
         putParcelableArrayList(KEY_UPLOADS, uploads)
+        putParcelableArrayList(KEY_DOWNLOADS, downloadsList)
+        putParcelableArrayList(KEY_FAVORITES, favoritesList)
     }
 
     override fun onAuthorized() {
         profile = null
         uploads = null
+        downloadsList = null
+        favoritesList = null
         loadProfile()
     }
 
     override fun onResume() {
         if (profile != null) {
-            bindProfile()
+            if (needsShelfRefresh) {
+                needsShelfRefresh = false
+                loadShelves()
+            } else {
+                bindProfile()
+            }
         } else if (showingUnauthorized) {
             bindUnauthorized()
         }
@@ -195,11 +209,13 @@ class ProfilePresenterImpl(
 
     override fun onFavoritesClick() {
         val profile = profile?.profile ?: return
+        needsShelfRefresh = true
         router?.openFavoriteScreen(profile.userId)
     }
 
     override fun onDownloadsClick() {
         val profile = profile?.profile ?: return
+        needsShelfRefresh = true
         router?.openDownloadsScreen(profile.userId)
     }
 
@@ -335,12 +351,41 @@ class ProfilePresenterImpl(
         this.profile = profile
         this.uploads = ArrayList(uploads)
         bindProfile()
+        loadShelves()
+    }
+
+    private fun loadShelves() {
+        val targetProfile = profile?.profile ?: return
+        val targetUserId = targetProfile.userId
+        if (targetUserId <= 0) return
+        val loadDownloads = if ((targetProfile.downloadsCount ?: 0) > 0 || !downloadsList.isNullOrEmpty()) {
+            interactor.loadUserDownloads(targetUserId)
+        } else {
+            io.reactivex.rxjava3.core.Observable.just(emptyList<AppEntity>())
+        }
+        val loadFavorites = if (targetProfile.favoritesCount > 0 || !favoritesList.isNullOrEmpty()) {
+            interactor.loadUserFavorites(targetUserId)
+        } else {
+            io.reactivex.rxjava3.core.Observable.just(emptyList<AppEntity>())
+        }
+        profileRequests += Observables.zip(loadDownloads, loadFavorites)
+            .observeOn(schedulers.mainThread())
+            .subscribe(
+                { (downloads, favorites) ->
+                    this.downloadsList = ArrayList(downloads)
+                    this.favoritesList = ArrayList(favorites)
+                    bindProfile()
+                },
+                { }
+            )
     }
 
     private fun onLoadingError(ex: Throwable) {
         ex.filterUnauthorizedErrors({
             this.profile = null
             this.uploads = null
+            this.downloadsList = null
+            this.favoritesList = null
             bindUnauthorized()
         }) {
             view?.hideMenu()
@@ -383,12 +428,29 @@ class ProfilePresenterImpl(
 
         val capabilities = capabilitiesProvider.getCapabilities()
         items.clear()
+        val ctx = context
+        val dlCount = downloadsList?.size?.takeIf { it > 0 } ?: (profile.profile.downloadsCount ?: 0)
+        val favCount = favoritesList?.size?.takeIf { it > 0 } ?: profile.profile.favoritesCount
         items += converter.convertProfile(
             profile.profile,
             uploads,
             moderation = moderationProvider.getModerationData(),
             isSelf = profile.isSelf,
             userCapabilities = capabilities,
+            downloads = downloadsList,
+            favorites = favoritesList,
+            downloadsTitle = ctx?.getString(R.string.download_history),
+            downloadsSubtitle = ctx?.resources?.getQuantityString(
+                R.plurals.download_apps_count,
+                dlCount,
+                dlCount
+            ),
+            favoritesTitle = ctx?.getString(R.string.favorite_apps),
+            favoritesSubtitle = ctx?.resources?.getQuantityString(
+                R.plurals.favorite_apps_count,
+                favCount,
+                favCount
+            ),
         )
 
         bindItems()
@@ -450,3 +512,5 @@ class ProfilePresenterImpl(
 
 private const val KEY_PROFILE = "profile_data"
 private const val KEY_UPLOADS = "uploads"
+private const val KEY_DOWNLOADS = "downloads"
+private const val KEY_FAVORITES = "favorites"

@@ -10,7 +10,6 @@ import com.tomclaw.appsend.screen.settings.SettingsPresenter
 import com.tomclaw.appsend.screen.settings.SettingsPresenterImpl
 import com.tomclaw.appsend.screen.settings.SettingsResourceProvider
 import com.tomclaw.appsend.screen.settings.SettingsResourceProviderImpl
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.PerFragment
 import com.tomclaw.appsend.util.SchedulersFactory
 import dagger.Module
@@ -29,13 +28,11 @@ class SettingsModule(
         settingsInteractor: SettingsInteractor,
         apkStorage: ApkStorage,
         resourceProvider: SettingsResourceProvider,
-        analytics: Analytics,
         schedulers: SchedulersFactory
     ): SettingsPresenter = SettingsPresenterImpl(
         settingsInteractor,
         apkStorage,
         resourceProvider,
-        analytics,
         schedulers,
         state
     )

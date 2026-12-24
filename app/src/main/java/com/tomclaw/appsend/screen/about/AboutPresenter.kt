@@ -22,15 +22,11 @@ interface AboutPresenter {
 
     interface AboutRouter {
 
-        fun openFeedbackEmail(addr: String, subject: String, text: String)
-
         fun openSourceCodeLink()
 
         fun openTelegramGroupLink()
 
         fun openLegalInfoLink()
-
-        fun openContributorLink(url: String)
 
         fun leaveScreen()
 

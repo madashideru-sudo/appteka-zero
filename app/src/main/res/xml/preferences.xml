@@ -78,6 +78,14 @@
             app:useMaterialThemeColors="true"
             android:icon="@drawable/ic_block" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/pref_ai_summary"
+            android:title="@string/pref_title_ai_summary"
+            android:summary="@string/pref_summary_ai_summary"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_creation_gradient" />
+
     </PreferenceCategory>
 
 

@@ -14,7 +14,6 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.profile.createProfileActivityIntent
 import com.tomclaw.appsend.screen.users.di.SubscribersModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -29,9 +28,6 @@ class UsersFragment : Fragment(), UsersPresenter.SubscribersRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val context = context ?: return
@@ -50,9 +46,6 @@ class UsersFragment : Fragment(), UsersPresenter.SubscribersRouter {
 
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-subscribers-fragment")
-        }
     }
 
     override fun onCreateView(

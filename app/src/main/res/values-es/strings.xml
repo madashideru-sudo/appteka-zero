@@ -676,6 +676,7 @@
     <string name="store_filter_reset">Restablecer</string>
     <string name="store_filter_apply">Aplicar</string>
     <string name="about_ai_notice">Esta compilación fue hecha casi por completo por IA</string>
+    <string name="search_sort_relevance">Relevancia</string>
     <string name="search_sort_last_update">Última actualización</string>
     <string name="search_sort_downloads">Descargas</string>
     <string name="search_sort_rating">Valoración</string>
@@ -698,7 +699,7 @@
     <string name="tag_blocked_snackbar">Etiqueta bloqueada: %1$s</string>
     <string name="tag_unblocked_snackbar">Etiqueta desbloqueada: %1$s</string>
     <string name="content_filter_local_hint">Guardado en este dispositivo. Inicia sesión para sincronizar con tu cuenta.</string>
-    <string name="pref_title_grid_layout">Vista de cuadrícula</string>
+    <string name="pref_title_grid_layout">Vista de cuadrícula (Experimental)</string>
     <string name="pref_summary_grid_layout">Mostrar aplicaciones en una cuadrícula compacta</string>
 
     <string name="more_details">Más detalles</string>
@@ -706,4 +707,13 @@
     <string name="local_downloads_empty">Aún no hay historial local de descargas</string>
     <string name="local_favorites_empty">Aún no hay aplicaciones favoritas locales</string>
     <string name="clear_history">Borrar historial</string>
+
+    <string name="delete_review_title">¿Eliminar reseña?</string>
+    <string name="delete_review_message">Tu valoración y comentario para esta app se eliminarán permanentemente.</string>
+    <string name="review_deleted">Reseña eliminada</string>
+    <string name="clear_history_title">¿Borrar historial de descargas?</string>
+    <string name="clear_history_message">Todas las apps se eliminarán de tu historial de descargas.</string>
+    <string name="pref_title_ai_summary">Resumen de IA</string>
+    <string name="pref_summary_ai_summary">Mostrar tarjeta de resumen generado por IA en las páginas de las apps</string>
+    <string name="remove_from_favorites">Quitar de favoritos</string>
 </resources>

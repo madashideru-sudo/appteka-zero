@@ -5,4 +5,6 @@ import android.content.Intent
 interface HomeFragment {
     fun handleEvent(data: Intent?)
     fun onReselect() {}
+    fun onBackPressed(): Boolean = false
+    fun canHandleBack(): Boolean = false
 }

@@ -10,9 +10,7 @@ import com.tomclaw.appsend.install.InstallActivity
 import com.tomclaw.appsend.install.InstallFailureActivity
 import com.tomclaw.appsend.install.InstallResultReceiver
 import com.tomclaw.appsend.install.InstallService
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ResumedActivities
-import com.tomclaw.bananalytics.Bananalytics
 import com.tomclaw.appsend.screen.about.di.AboutComponent
 import com.tomclaw.appsend.screen.about.di.AboutModule
 import com.tomclaw.appsend.screen.agreement.di.AgreementComponent
@@ -174,9 +172,7 @@ interface AppComponent {
 
     fun inject(service: InstallService)
 
-    fun analytics(): Analytics
 
-    fun bananalytics(): Bananalytics
 
     fun migrationManager(): MigrationManager
 

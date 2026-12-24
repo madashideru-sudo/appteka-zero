@@ -14,11 +14,10 @@ import com.tomclaw.appsend.dto.SCOPE_MODERATION
 import com.tomclaw.appsend.screen.details.api.RequestAIReviewResponse
 import com.tomclaw.appsend.screen.details.api.RequestScanResponse
 import com.tomclaw.appsend.screen.details.api.TranslationResponse
+import com.tomclaw.appsend.screen.ratings.api.DeleteRatingResponse
 import com.tomclaw.appsend.user.api.UserBrief
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.isHttpError
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.api.BreadcrumbCategory
 import io.reactivex.rxjava3.core.Maybe
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
@@ -59,17 +58,17 @@ interface DetailsInteractor {
 
     fun loadBuildRatings(appId: String): Single<List<RatingEntity>>
 
+    fun deleteRating(rateId: Int): Single<DeleteRatingResponse>
+
 }
 
 class DetailsInteractorImpl(
-    private val bananalytics: Bananalytics,
     private val api: StoreApi,
     private val locale: Locale,
     private val schedulers: SchedulersFactory
 ) : DetailsInteractor {
 
     override fun loadDetails(appId: String?, packageName: String?, ref: String?): Observable<Details> {
-        bananalytics.leaveBreadcrumb("Load details: ${appId ?: ref ?: packageName}", BreadcrumbCategory.NETWORK)
         return getInfo(appId, packageName, ref)
             .onErrorResumeNext { ex ->
                 // An address made from the device's own key names an edition
@@ -136,7 +135,6 @@ class DetailsInteractorImpl(
     }
 
     override fun deleteApplication(appId: String): Single<DeletionResponse> {
-        bananalytics.leaveBreadcrumb("Delete app: $appId", BreadcrumbCategory.NETWORK)
         return api.deleteApplication(appId = appId)
             .map { it.result }
             .subscribeOn(schedulers.io())
@@ -201,6 +199,13 @@ class DetailsInteractorImpl(
                 scope = RATING_SCOPE_BUILD,
             )
             .map { it.result.entries }
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun deleteRating(rateId: Int): Single<DeleteRatingResponse> {
+        return api
+            .deleteRating(rateId)
+            .map { it.result }
             .subscribeOn(schedulers.io())
     }
 

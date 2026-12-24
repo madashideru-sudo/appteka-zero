@@ -31,7 +31,6 @@ import com.tomclaw.appsend.screen.permissions.createPermissionsActivityIntent
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.upload.UploadApk
 import com.tomclaw.appsend.upload.UploadPackage
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.editionRef
 import java.io.File
 import javax.inject.Inject
@@ -46,9 +45,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     @Inject
     lateinit var preferences: DistroPreferencesProvider
@@ -95,9 +91,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-distro-screen")
-        }
     }
 
     override fun onStart() {
@@ -123,7 +116,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
     override fun openUploadScreen(pkg: UploadPackage, apk: UploadApk) {
         val intent = createUploadActivityIntent(context = this, pkg, apk, info = null)
         startActivity(intent)
-        analytics.trackEvent("distro-app-upload")
     }
 
     override fun searchGooglePlay(packageName: String) {
@@ -141,7 +133,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
                 presenter.showSnackbar(getString(R.string.no_app_for_link))
             }
         }
-        analytics.trackEvent("distro-open-google-play")
     }
 
     override fun searchAppteka(packageName: String, editionKey: String?, title: String) {
@@ -154,7 +145,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
             finishOnly = true
         )
         invalidateDetailsResultLauncher.launch(intent)
-        analytics.trackEvent("distro-search-appteka")
     }
 
     override fun installApp(path: String, label: String) {
@@ -164,7 +154,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
             uri = createFileExternalUri(File(path))
         )
         startActivity(createInstallActivityIntent(this, request))
-        analytics.trackEvent("distro-install-app")
     }
 
     override fun openShareApk(path: String) {
@@ -182,7 +171,6 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
                 resources.getText(R.string.send_to)
             )
         )
-        analytics.trackEvent("distro-share-apk")
     }
 
     override fun openShareBluetooth(path: String) {
@@ -201,13 +189,11 @@ class DistroActivity : AppCompatActivity(), DistroPresenter.DistroRouter {
                 resources.getText(R.string.send_to)
             )
         )
-        analytics.trackEvent("distro-share-bluetooth")
     }
 
     override fun openPermissionsScreen(permissions: List<String>) {
         val intent = createPermissionsActivityIntent(context = this, permissions)
         startActivity(intent)
-        analytics.trackEvent("distro-open-permissions")
     }
 
     override fun requestStoragePermissions(callback: (Boolean) -> Unit) {

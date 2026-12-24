@@ -11,12 +11,18 @@ class LocalShelfItemPresenter(
         view.bindShelf(item.title, item.subtitle, item.apps)
         view.setOnHeaderClickListener {
             when (item.type) {
-                LocalShelfItem.TYPE_DOWNLOADS -> listener.onLocalDownloadsClick()
-                LocalShelfItem.TYPE_FAVORITES -> listener.onLocalFavoritesClick()
+                LocalShelfItem.TYPE_DOWNLOADS -> {
+                    if (item.isLocal) listener.onLocalDownloadsClick()
+                    else listener.onDownloadsClick()
+                }
+                LocalShelfItem.TYPE_FAVORITES -> {
+                    if (item.isLocal) listener.onLocalFavoritesClick()
+                    else listener.onFavoritesClick()
+                }
             }
         }
         view.setOnAppClickListener { entry ->
-            listener.onAppClick(entry.appId, entry.title)
+            listener.onAppClick(entry.appId, entry.title, entry.ref)
         }
     }
 }

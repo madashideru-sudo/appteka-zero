@@ -28,4 +28,5 @@ class AppItem(
     var hasMore: Boolean = false,
     var hasError: Boolean = false,
     var hasProgress: Boolean = false,
+    var showRemove: Boolean = false,
 ) : Item, Parcelable

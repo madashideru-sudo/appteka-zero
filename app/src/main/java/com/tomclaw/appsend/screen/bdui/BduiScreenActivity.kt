@@ -33,7 +33,6 @@ import com.tomclaw.appsend.screen.subscriptions.createSubscriptionsActivityInten
 import com.tomclaw.appsend.screen.restrict.createUnlinkActivityIntent
 import com.tomclaw.appsend.screen.restrict.createUnpublishActivityIntent
 import com.tomclaw.appsend.screen.uploads.createUploadsActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.logDebug
 import javax.inject.Inject
@@ -62,9 +61,6 @@ class BduiScreenActivity : AppCompatActivity(), BduiScreenPresenter.BduiScreenRo
     @Inject
     lateinit var preferencesStorage: com.tomclaw.appsend.util.bdui.BduiPreferencesStorage
 
-    @Inject
-    lateinit var analytics: Analytics
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val url = intent.getStringExtra(EXTRA_URL)
             ?: throw IllegalArgumentException("URL must be provided")
@@ -82,9 +78,6 @@ class BduiScreenActivity : AppCompatActivity(), BduiScreenPresenter.BduiScreenRo
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-bdui-screen")
-        }
     }
 
     override fun onStart() {

@@ -31,6 +31,12 @@ interface ProfileConverter {
         moderation: ModerationData?,
         isSelf: Boolean,
         userCapabilities: Map<String, Capability>?,
+        downloads: List<AppEntity>? = null,
+        favorites: List<AppEntity>? = null,
+        downloadsTitle: String? = null,
+        downloadsSubtitle: String? = null,
+        favoritesTitle: String? = null,
+        favoritesSubtitle: String? = null,
     ): List<Item>
 
     fun unauthorizedProfile(): List<Item>
@@ -58,6 +64,12 @@ class ProfileConverterImpl : ProfileConverter {
         moderation: ModerationData?,
         isSelf: Boolean,
         userCapabilities: Map<String, Capability>?,
+        downloads: List<AppEntity>?,
+        favorites: List<AppEntity>?,
+        downloadsTitle: String?,
+        downloadsSubtitle: String?,
+        favoritesTitle: String?,
+        favoritesSubtitle: String?,
     ): List<Item> {
         val items = mutableListOf<Item>()
         var isInactive = true
@@ -144,22 +156,49 @@ class ProfileConverterImpl : ProfileConverter {
             )
             isInactive = false
         }
-        if (profile.favoritesCount > 0) {
-            items.add(
-                FavoritesItem(
-                    id = id.incrementAndGet(),
-                    count = profile.favoritesCount,
+        val downloadsCount = profile.downloadsCount ?: 0
+        if (downloadsCount > 0 || !downloads.isNullOrEmpty()) {
+            if (!downloadsTitle.isNullOrEmpty() && !downloadsSubtitle.isNullOrEmpty()) {
+                items.add(
+                    LocalShelfItem(
+                        id = id.incrementAndGet(),
+                        type = LocalShelfItem.TYPE_DOWNLOADS,
+                        title = downloadsTitle,
+                        subtitle = downloadsSubtitle,
+                        apps = downloads.orEmpty().map { it.toLocalAppEntry() },
+                        isLocal = false,
+                    )
                 )
-            )
+            } else {
+                items.add(
+                    DownloadsItem(
+                        id = id.incrementAndGet(),
+                        count = downloadsCount,
+                    )
+                )
+            }
             isInactive = false
         }
-        if (profile.downloadsCount != null && profile.downloadsCount > 0) {
-            items.add(
-                DownloadsItem(
-                    id = id.incrementAndGet(),
-                    count = profile.downloadsCount,
+        if (profile.favoritesCount > 0 || !favorites.isNullOrEmpty()) {
+            if (!favoritesTitle.isNullOrEmpty() && !favoritesSubtitle.isNullOrEmpty()) {
+                items.add(
+                    LocalShelfItem(
+                        id = id.incrementAndGet(),
+                        type = LocalShelfItem.TYPE_FAVORITES,
+                        title = favoritesTitle,
+                        subtitle = favoritesSubtitle,
+                        apps = favorites.orEmpty().map { it.toLocalAppEntry() },
+                        isLocal = false,
+                    )
                 )
-            )
+            } else {
+                items.add(
+                    FavoritesItem(
+                        id = id.incrementAndGet(),
+                        count = profile.favoritesCount,
+                    )
+                )
+            }
             isInactive = false
         }
         if (isInactive) {
@@ -202,6 +241,18 @@ class ProfileConverterImpl : ProfileConverter {
             ),
         )
     }
+
+    private fun AppEntity.toLocalAppEntry() = LocalAppEntry(
+        appId = appId,
+        icon = icon,
+        title = title,
+        rating = rating,
+        downloads = downloads,
+        version = verName,
+        size = size,
+        timestamp = time,
+        ref = ref,
+    )
 
     override fun convertApps(uploads: List<AppEntity>?): List<AppItem> {
         return uploads.orEmpty().map { entity ->

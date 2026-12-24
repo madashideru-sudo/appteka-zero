@@ -63,6 +63,10 @@ interface StoreView {
 
     fun sectionAppClicks(): Observable<AppItem> = Observable.never()
 
+    fun sectionLoadMore(): Observable<Int> = Observable.never()
+
+    fun sectionListEndReached(): Observable<Unit> = Observable.never()
+
     fun getRecentlyUploadedTitle(): String = "Recently uploaded"
 
     fun showPlaceholder()
@@ -148,9 +152,12 @@ class StoreViewImpl(
     private var isSectionMode: Boolean = false
     private val sectionHeaderRelay = PublishRelay.create<Int>()
     private val sectionAppRelay = PublishRelay.create<AppItem>()
+    private val sectionLoadMoreRelay = PublishRelay.create<Int>()
+    private val sectionListEndReachedRelay = PublishRelay.create<Unit>()
     private val sectionsAdapter = StoreCategorySectionsAdapter(
         onHeaderClick = { categoryId -> sectionHeaderRelay.accept(categoryId) },
         onAppClick = { app -> sectionAppRelay.accept(app) },
+        onLoadMore = { categoryId -> sectionLoadMoreRelay.accept(categoryId) },
     )
 
     private var categories: List<CategoryDropdownItem> = emptyList()
@@ -167,8 +174,31 @@ class StoreViewImpl(
     init {
         adapter.setHasStableIds(true)
         applyLayoutMode()
-        recycler.itemAnimator = DefaultItemAnimator()
-        recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
+        if (!(preferences.isGridLayout() && isSectionMode)) {
+            recycler.itemAnimator = DefaultItemAnimator()
+            recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
+        } else {
+            recycler.itemAnimator = null
+        }
+        recycler.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0 || isGridMode != true || !isSectionMode) return
+                val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                val total = lm.itemCount
+                if (total > 0 && lm.findLastVisibleItemPosition() >= total - 2) {
+                    sectionListEndReachedRelay.accept(Unit)
+                }
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && isGridMode == true && isSectionMode) {
+                    val total = sectionsAdapter.itemCount
+                    if (total > 0 && !recyclerView.canScrollVertically(1)) {
+                        sectionListEndReachedRelay.accept(Unit)
+                    }
+                }
+            }
+        })
         refresher.setOnRefreshListener { refreshRelay.accept(Unit) }
         retryButton.clicks(retryRelay)
         categoryChip.setOnClickListener { showCategoryPicker() }
@@ -187,15 +217,20 @@ class StoreViewImpl(
         recycler.setPadding(sidePad, recycler.paddingTop, sidePad, recycler.paddingBottom)
         when {
             showSections -> {
+                recycler.itemAnimator = null
                 recycler.layoutManager = LinearLayoutManager(context, RecyclerView.VERTICAL, false)
                 recycler.adapter = sectionsAdapter
             }
             grid -> {
+                recycler.itemAnimator = DefaultItemAnimator()
+                recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
                 val spanCount = if (context.resources.configuration.screenWidthDp >= 360) 5 else 4
                 recycler.layoutManager = GridLayoutManager(context, spanCount)
                 recycler.adapter = gridAdapter
             }
             else -> {
+                recycler.itemAnimator = DefaultItemAnimator()
+                recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
                 recycler.layoutManager = LinearLayoutManager(context, RecyclerView.VERTICAL, false)
                 recycler.adapter = adapter
             }
@@ -214,6 +249,10 @@ class StoreViewImpl(
     override fun sectionHeaderClicks(): Observable<Int> = sectionHeaderRelay
 
     override fun sectionAppClicks(): Observable<AppItem> = sectionAppRelay
+
+    override fun sectionLoadMore(): Observable<Int> = sectionLoadMoreRelay
+
+    override fun sectionListEndReached(): Observable<Unit> = sectionListEndReachedRelay
 
     override fun getRecentlyUploadedTitle(): String = context.getString(R.string.recently_uploaded)
 

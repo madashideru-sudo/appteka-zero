@@ -48,7 +48,6 @@ import com.tomclaw.appsend.screen.restrict.createUnpublishActivityIntent
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
 import com.tomclaw.appsend.upload.UploadPackage
 import com.tomclaw.appsend.user.api.UserBrief
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -66,9 +65,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
 
     @Inject
     lateinit var preferences: DetailsPreferencesProvider
-
-    @Inject
-    lateinit var analytics: Analytics
 
     @Inject
     lateinit var apkStorage: ApkStorage
@@ -95,7 +91,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         }
 
     private val downloadLauncher = DownloadLauncher(this, deliver = { appDelivery.deliver(it) }) {
-        analytics.trackEvent("details-download-app")
     }
     private var pendingStoragePermissionCallback: (() -> Unit)? = null
     private var pendingDeletePackageCallback: ((Boolean) -> Unit)? = null
@@ -179,10 +174,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-details-screen")
-        }
-
         // Only intercept back if we need custom behavior (opening store screen)
         if (!finishOnly) {
             onBackPressedDispatcher.addCallback(object : OnBackPressedCallback(true) {
@@ -215,6 +206,13 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         super.onStart()
         if (::presenter.isInitialized) {
             presenter.attachRouter(this)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::presenter.isInitialized) {
+            presenter.onResume()
         }
     }
 
@@ -323,7 +321,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         if (!launched) {
             presenter.showSnackbar(resources.getString(R.string.non_launchable_package))
         }
-        analytics.trackEvent("details-launch-app")
     }
 
     override fun removeApp(packageName: String) {
@@ -423,21 +420,28 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
     }
 
     override fun openDetailsScreen(appId: String, label: String?) {
-        val intent = createDetailsActivityIntent(this, appId, label = label.orEmpty())
+        val intent = createDetailsActivityIntent(
+            this,
+            appId,
+            label = label.orEmpty(),
+            finishOnly = true,
+        )
         startActivity(intent)
-        finish()
     }
 
     override fun openDetailsScreenByRef(ref: String, label: String?) {
-        val intent = createDetailsActivityIntent(this, ref = ref, label = label.orEmpty())
+        val intent = createDetailsActivityIntent(
+            this,
+            ref = ref,
+            label = label.orEmpty(),
+            finishOnly = true,
+        )
         startActivity(intent)
-        finish()
     }
 
     override fun openChatScreen(topicId: Int, label: String?) {
         val intent = createChatActivityIntent(this, topicId, label)
         startActivity(intent)
-        analytics.trackEvent("details-open-chat")
     }
 
     override fun openStoreScreen() {
@@ -454,7 +458,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
     override fun openTagScreen(tag: String) {
         val intent = createSearchActivityIntent(context = this, tags = listOf(tag))
         startActivity(intent)
-        analytics.trackEvent("details-open-tag")
     }
 
     override fun openBlockTagDialog(tag: String) {
@@ -481,7 +484,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
                 presenter.showSnackbar(getString(R.string.no_app_for_link))
             }
         }
-        analytics.trackEvent("details-open-google-play")
     }
 
     override fun startDownload(
@@ -501,7 +503,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
             .putExtra(Intent.EXTRA_TEXT, text)
             .setType("text/plain")
         startActivity(Intent.createChooser(intent, title))
-        analytics.trackEvent("details-share")
     }
 
     override fun openLoginScreen() {
@@ -518,7 +519,6 @@ class DetailsActivity : AppCompatActivity(), DetailsPresenter.DetailsRouter {
         val packageUri = "package:$packageName".toUri()
         val uninstallIntent = Intent(Intent.ACTION_DELETE, packageUri)
         startActivity(uninstallIntent)
-        analytics.trackEvent("details-delete-app")
     }
 
 }

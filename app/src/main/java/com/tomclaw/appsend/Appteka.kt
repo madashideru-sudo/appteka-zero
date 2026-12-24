@@ -3,7 +3,6 @@ package com.tomclaw.appsend
 import android.app.Application
 import android.content.Context
 import android.util.Log
-import com.tomclaw.appsend.analytics.AnalyticsActivityCallback
 import com.tomclaw.appsend.di.AppComponent
 import com.tomclaw.appsend.di.AppModule
 import com.tomclaw.appsend.di.DaggerAppComponent
@@ -51,7 +50,7 @@ class Appteka : Application() {
         registerActivityLifecycleCallbacks(component.resumedActivities())
 
         initSimpleImageLoader()
-        initAnalytics()
+        component.migrationManager()
     }
 
     private fun initRxErrorHandler() {
@@ -91,14 +90,6 @@ class Appteka : Application() {
         } catch (ex: Throwable) {
             Log.e(TAG, "Failed to init image loader", ex)
         }
-    }
-
-    private fun initAnalytics() {
-        component.migrationManager()
-        component.analytics().register()
-        registerActivityLifecycleCallbacks(
-            AnalyticsActivityCallback(component.bananalytics())
-        )
     }
 
     companion object {

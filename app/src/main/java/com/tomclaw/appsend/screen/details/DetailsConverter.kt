@@ -75,6 +75,7 @@ interface DetailsConverter {
         reviewScope: RatingScope = RatingScope.EDITION,
         buildRatings: List<RatingEntity>? = null,
         buildRatingsFailed: Boolean = false,
+        showAiSummary: Boolean = false,
     ): List<Item>
 
 }
@@ -95,6 +96,7 @@ class DetailsConverterImpl(
         reviewScope: RatingScope,
         buildRatings: List<RatingEntity>?,
         buildRatingsFailed: Boolean,
+        showAiSummary: Boolean,
     ): List<Item> {
         var id: Long = 1
         val items = ArrayList<Item>()
@@ -286,17 +288,19 @@ class DetailsConverterImpl(
                 }
             )
         }
-        // 4. AI summary
-        convertAINoteItem(
-            id = id++,
-            appId = details.info.appId,
-            status = details.meta?.aiStatus,
-            note = when (translationState) {
-                TRANSLATION_TRANSLATED -> translationData?.aiNote ?: details.meta?.aiNote
-                else -> details.meta?.aiNote
-            },
-            fileStatus = details.info.fileStatus,
-        )?.let { items += it }
+        // 4. AI summary (disabled by default; controlled via Settings)
+        if (showAiSummary) {
+            convertAINoteItem(
+                id = id++,
+                appId = details.info.appId,
+                status = details.meta?.aiStatus,
+                note = when (translationState) {
+                    TRANSLATION_TRANSLATED -> translationData?.aiNote ?: details.meta?.aiNote
+                    else -> details.meta?.aiNote
+                },
+                fileStatus = details.info.fileStatus,
+            )?.let { items += it }
+        }
         // 5. What's new in this version
         if (whatsNewText != null) {
             items += WhatsNewItem(
@@ -330,6 +334,7 @@ class DetailsConverterImpl(
                 time = details.userRating.time * 1000,
                 user = details.userRating.user,
                 versionName = details.userRating.versionNameUnlessCurrent(details.info.versionCode),
+                rateId = details.userRating.rateId,
             )
         } else if (installed.isInstalled && details.info.fileStatus == STATUS_NORMAL) {
             items += UserRateItem(

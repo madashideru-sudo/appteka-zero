@@ -649,6 +649,7 @@
     <string name="store_filter_reset">Đặt lại</string>
     <string name="store_filter_apply">Áp dụng</string>
     <string name="about_ai_notice">Bản dựng này gần như được tạo hoàn toàn bởi AI</string>
+    <string name="search_sort_relevance">Độ liên quan</string>
     <string name="search_sort_last_update">Cập nhật gần nhất</string>
     <string name="search_sort_downloads">Lượt tải</string>
     <string name="search_sort_rating">Đánh giá</string>
@@ -671,7 +672,7 @@
     <string name="tag_blocked_snackbar">Đã chặn thẻ: %1$s</string>
     <string name="tag_unblocked_snackbar">Đã bỏ chặn thẻ: %1$s</string>
     <string name="content_filter_local_hint">Đã lưu trên thiết bị này. Đăng nhập để đồng bộ với tài khoản của bạn.</string>
-    <string name="pref_title_grid_layout">Chế độ lưới</string>
+    <string name="pref_title_grid_layout">Chế độ lưới (Thử nghiệm)</string>
     <string name="pref_summary_grid_layout">Hiển thị ứng dụng dạng lưới gọn</string>
 
     <string name="more_details">Xem thêm chi tiết</string>
@@ -679,4 +680,13 @@
     <string name="local_downloads_empty">Chưa có lịch sử tải xuống cục bộ</string>
     <string name="local_favorites_empty">Chưa có ứng dụng yêu thích cục bộ</string>
     <string name="clear_history">Xóa lịch sử</string>
+
+    <string name="delete_review_title">Xóa đánh giá?</string>
+    <string name="delete_review_message">Xếp hạng và bình luận của bạn cho ứng dụng này sẽ bị xóa vĩnh viễn.</string>
+    <string name="review_deleted">Đã xóa đánh giá</string>
+    <string name="clear_history_title">Xóa lịch sử tải xuống?</string>
+    <string name="clear_history_message">Tất cả ứng dụng sẽ bị xóa khỏi lịch sử tải xuống.</string>
+    <string name="pref_title_ai_summary">Tóm tắt AI</string>
+    <string name="pref_summary_ai_summary">Hiển thị thẻ tóm tắt do AI tạo trên trang ứng dụng</string>
+    <string name="remove_from_favorites">Xóa khỏi yêu thích</string>
 </resources>

@@ -21,7 +21,6 @@ import com.tomclaw.appsend.screen.gallery.GalleryItem
 import com.tomclaw.appsend.screen.gallery.createGalleryActivityIntent
 import com.tomclaw.appsend.screen.home.HomeFragment
 import com.tomclaw.appsend.screen.profile.createProfileActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -39,9 +38,6 @@ class FeedFragment : Fragment(), FeedPresenter.FeedRouter, HomeFragment {
 
     @Inject
     lateinit var preferences: FeedPreferencesProvider
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val authLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -72,9 +68,6 @@ class FeedFragment : Fragment(), FeedPresenter.FeedRouter, HomeFragment {
 
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-feed-fragment")
-        }
     }
 
     override fun onCreateView(

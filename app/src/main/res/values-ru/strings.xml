@@ -690,6 +690,7 @@
     <string name="store_filter_reset">Сбросить</string>
     <string name="store_filter_apply">Применить</string>
     <string name="about_ai_notice">Эта сборка почти полностью создана ИИ</string>
+    <string name="search_sort_relevance">Релевантность</string>
     <string name="search_sort_last_update">Последнее обновление</string>
     <string name="search_sort_downloads">Загрузки</string>
     <string name="search_sort_rating">Рейтинг</string>
@@ -712,7 +713,7 @@
     <string name="tag_blocked_snackbar">Тег заблокирован: %1$s</string>
     <string name="tag_unblocked_snackbar">Тег разблокирован: %1$s</string>
     <string name="content_filter_local_hint">Сохранено на этом устройстве. Войдите в аккаунт для синхронизации.</string>
-    <string name="pref_title_grid_layout">Сетка</string>
+    <string name="pref_title_grid_layout">Сетка (экспериментально)</string>
     <string name="pref_summary_grid_layout">Показывать приложения в виде компактной сетки</string>
 
     <string name="more_details">Подробнее</string>
@@ -720,4 +721,13 @@
     <string name="local_downloads_empty">Локальная история загрузок пуста</string>
     <string name="local_favorites_empty">Локальный список избранного пуст</string>
     <string name="clear_history">Очистить историю</string>
+
+    <string name="delete_review_title">Удалить отзыв?</string>
+    <string name="delete_review_message">Ваша оценка и комментарий к этому приложению будут удалены.</string>
+    <string name="review_deleted">Отзыв удалён</string>
+    <string name="clear_history_title">Очистить историю загрузок?</string>
+    <string name="clear_history_message">Все приложения будут удалены из истории загрузок.</string>
+    <string name="pref_title_ai_summary">Сводка ИИ</string>
+    <string name="pref_summary_ai_summary">Показывать карточку сводки ИИ на страницах приложений</string>
+    <string name="remove_from_favorites">Убрать из избранного</string>
 </resources>

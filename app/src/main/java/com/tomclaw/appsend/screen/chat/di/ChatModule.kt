@@ -33,7 +33,6 @@ import com.tomclaw.appsend.util.ImageCompressor
 import com.tomclaw.appsend.util.ImageCompressorImpl
 import com.tomclaw.appsend.util.PerActivity
 import com.tomclaw.appsend.util.SchedulersFactory
-import com.tomclaw.bananalytics.Bananalytics
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
@@ -53,7 +52,6 @@ class ChatModule(
     @Provides
     @PerActivity
     internal fun providePresenter(
-        bananalytics: Bananalytics,
         converter: MessageConverter,
         chatInteractor: ChatInteractor,
         resourceProvider: ChatResourceProvider,
@@ -63,7 +61,6 @@ class ChatModule(
     ): ChatPresenter = ChatPresenterImpl(
         topicEntity,
         topicId,
-        bananalytics,
         converter,
         chatInteractor,
         resourceProvider,

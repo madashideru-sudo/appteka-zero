@@ -8,6 +8,8 @@ interface DetailsPreferencesProvider {
 
     fun isDarkTheme(): Boolean
 
+    fun isAiSummaryEnabled(): Boolean
+
 }
 
 class DetailsPreferencesProviderImpl(
@@ -22,6 +24,11 @@ class DetailsPreferencesProviderImpl(
         return preferences.getBoolean(DARK_THEME_PREF_KEY, false)
     }
 
+    override fun isAiSummaryEnabled(): Boolean {
+        return preferences.getBoolean(AI_SUMMARY_PREF_KEY, false)
+    }
+
 }
 
 const val DARK_THEME_PREF_KEY = "pref_dark_theme"
+const val AI_SUMMARY_PREF_KEY = "pref_ai_summary"

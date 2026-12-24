@@ -4,7 +4,6 @@ import com.tomclaw.appsend.core.StoreApi
 import com.tomclaw.appsend.dto.StoreResponse
 import com.tomclaw.appsend.screen.details.api.Details
 import com.tomclaw.appsend.util.SchedulersFactory
-import com.tomclaw.bananalytics.Bananalytics
 import io.reactivex.rxjava3.core.Scheduler
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
@@ -69,7 +68,7 @@ class DetailsInteractorTest {
             override fun io(): Scheduler = Schedulers.trampoline()
             override fun mainThread(): Scheduler = Schedulers.trampoline()
         }
-        return DetailsInteractorImpl(proxy<Bananalytics> { _, _ -> null }, api, Locale.ENGLISH, schedulers)
+        return DetailsInteractorImpl(api, Locale.ENGLISH, schedulers)
     }
 
     private fun response() = StoreResponse(status = 200, result = testDetails(), description = "")

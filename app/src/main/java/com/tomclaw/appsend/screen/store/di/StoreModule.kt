@@ -27,7 +27,6 @@ import com.tomclaw.appsend.screen.store.StorePresenter
 import com.tomclaw.appsend.screen.store.StorePresenterImpl
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemBlueprint
 import com.tomclaw.appsend.screen.store.adapter.app.AppItemPresenter
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.PackageObserver
 import com.tomclaw.appsend.util.PerFragment
 import com.tomclaw.appsend.util.SchedulersFactory
@@ -52,7 +51,6 @@ class StoreModule(
         dropdownItemConverter: CategoryDropdownItemConverter,
         adapterPresenter: Lazy<AdapterPresenter>,
         appConverter: AppConverter,
-        analytics: Analytics,
         schedulers: SchedulersFactory,
         preferences: StorePreferencesProvider
     ): StorePresenter = StorePresenterImpl(
@@ -62,7 +60,6 @@ class StoreModule(
         dropdownItemConverter,
         adapterPresenter,
         appConverter,
-        analytics,
         schedulers,
         state,
         preferences

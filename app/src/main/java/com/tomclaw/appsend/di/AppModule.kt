@@ -6,16 +6,12 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.gson.Gson
-import com.tomclaw.appsend.BuildConfig
 import com.google.gson.GsonBuilder
-import com.tomclaw.appsend.analytics.EnvironmentProviderImpl
 import com.tomclaw.appsend.categories.CategoriesInteractor
 import com.tomclaw.appsend.categories.CategoriesInteractorImpl
 import com.tomclaw.appsend.core.ApiHolder
 import com.tomclaw.appsend.core.AppInfoProvider
 import com.tomclaw.appsend.core.AppInfoProviderImpl
-import com.tomclaw.appsend.core.BANANALYTICS_API_KEY
-import com.tomclaw.appsend.core.BANANALYTICS_URL
 import com.tomclaw.appsend.core.DeviceIdProvider
 import com.tomclaw.appsend.core.DeviceIdProviderImpl
 import com.tomclaw.appsend.core.HostProvider
@@ -80,8 +76,6 @@ import com.tomclaw.appsend.user.ModerationProvider
 import com.tomclaw.appsend.user.ModerationProviderImpl
 import com.tomclaw.appsend.Appteka
 import com.tomclaw.appsend.util.ActivityStarter
-import com.tomclaw.appsend.util.Analytics
-import com.tomclaw.appsend.util.AnalyticsImpl
 import com.tomclaw.appsend.util.EditionKeyProvider
 import com.tomclaw.appsend.util.EditionKeyProviderImpl
 import com.tomclaw.appsend.util.Logger
@@ -92,10 +86,6 @@ import com.tomclaw.appsend.util.ResumedActivities
 import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.SchedulersFactoryImpl
 import com.tomclaw.appsend.util.ThemeManager
-import com.tomclaw.bananalytics.Bananalytics
-import com.tomclaw.bananalytics.BananalyticsConfig
-import com.tomclaw.bananalytics.BananalyticsImpl
-import com.tomclaw.bananalytics.EnvironmentProvider
 import com.tomclaw.cache.DiskLruCache
 import dagger.Module
 import dagger.Provides
@@ -207,41 +197,13 @@ class AppModule(private val app: Application) {
 
     @Provides
     @Singleton
-    internal fun provideEnvironmentProvider(
-        locale: Locale,
-        appInfoProvider: AppInfoProvider,
-        deviceIdProvider: DeviceIdProvider,
-    ): EnvironmentProvider = EnvironmentProviderImpl(locale, appInfoProvider, deviceIdProvider)
+    internal fun provideDownloadNotifications(): DownloadNotifications =
+        DownloadNotificationsImpl(app)
 
     @Provides
     @Singleton
-    internal fun provideBananalyticsConfig(): BananalyticsConfig = BananalyticsConfig(
-        baseUrl = BANANALYTICS_URL,
-        apiKey = BANANALYTICS_API_KEY,
-    )
-
-    @Provides
-    @Singleton
-    internal fun provideBananalytics(
-        @Named(USER_DIR) filesDir: File,
-        config: BananalyticsConfig,
-        environmentProvider: EnvironmentProvider,
-    ): Bananalytics = BananalyticsImpl(
-        filesDir = filesDir,
-        config = config,
-        environmentProvider = environmentProvider,
-        isDebug = BuildConfig.DEBUG
-    )
-
-    @Provides
-    @Singleton
-    internal fun provideDownloadNotifications(analytics: Analytics): DownloadNotifications =
-        DownloadNotificationsImpl(app, analytics)
-
-    @Provides
-    @Singleton
-    internal fun provideUploadNotifications(analytics: Analytics): UploadNotifications =
-        UploadNotificationsImpl(app, analytics)
+    internal fun provideUploadNotifications(): UploadNotifications =
+        UploadNotificationsImpl(app)
 
     @Provides
     @Singleton
@@ -311,12 +273,6 @@ class AppModule(private val app: Application) {
 
     @Provides
     @Singleton
-    internal fun provideAnalytics(
-        bananalytics: Bananalytics
-    ): Analytics = AnalyticsImpl(bananalytics)
-
-    @Provides
-    @Singleton
     internal fun providePackageObserver(
         context: Context
     ): PackageObserver = PackageObserverImpl(context, context.packageManager)
@@ -366,9 +322,8 @@ class AppModule(private val app: Application) {
         context: Context,
         tracker: InstallTracker,
         notifications: DownloadNotifications,
-        analytics: Analytics,
         activities: ActivityStarter,
-    ): SessionInstallMethod = SessionInstallMethod(context, tracker, notifications, analytics, activities)
+    ): SessionInstallMethod = SessionInstallMethod(context, tracker, notifications, activities)
 
     @Provides
     @Singleton

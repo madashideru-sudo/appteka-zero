@@ -7,16 +7,12 @@ import androidx.appcompat.app.AppCompatActivity
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.agreement.di.AgreementModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class AgreementActivity : AppCompatActivity(), AgreementPresenter.AgreementRouter {
 
     @Inject
     lateinit var presenter: AgreementPresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val presenterState = savedInstanceState?.getBundle(KEY_PRESENTER_STATE)
@@ -31,9 +27,6 @@ class AgreementActivity : AppCompatActivity(), AgreementPresenter.AgreementRoute
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-agreement-screen")
-        }
     }
 
     override fun onStart() {

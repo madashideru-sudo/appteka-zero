@@ -11,16 +11,12 @@ import androidx.appcompat.app.AppCompatActivity
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.screen.avatar_crop.di.AvatarCropModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class AvatarCropActivity : AppCompatActivity(), AvatarCropPresenter.AvatarCropRouter {
 
     @Inject
     lateinit var presenter: AvatarCropPresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private lateinit var cacheKey: String
 
@@ -57,9 +53,6 @@ class AvatarCropActivity : AppCompatActivity(), AvatarCropPresenter.AvatarCropRo
         val view = AvatarCropViewImpl(window.decorView)
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-avatar-crop-screen")
-        }
     }
 
     override fun onStart() {

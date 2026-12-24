@@ -61,6 +61,10 @@ interface AppItemView : ItemView {
 
     fun setOnRetryListener(listener: (() -> Unit)?)
 
+    fun setShowRemove(show: Boolean)
+
+    fun setOnRemoveClickListener(listener: (() -> Unit)?)
+
     fun setClickable(clickable: Boolean)
 
 }
@@ -87,13 +91,16 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
     private val categoryIcon: ImageView = view.findViewById(R.id.app_category_icon)
     private val error: View = view.findViewById(R.id.error_view)
     private val retryButton: View = view.findViewById(R.id.button_retry)
+    private val removeButton: View = view.findViewById(R.id.remove_button)
 
     private var clickListener: (() -> Unit)? = null
     private var retryListener: (() -> Unit)? = null
+    private var removeListener: (() -> Unit)? = null
 
     init {
         view.setOnClickListener { clickListener?.invoke() }
         retryButton.setOnClickListener { retryListener?.invoke() }
+        removeButton.setOnClickListener { removeListener?.invoke() }
     }
 
     override fun setIcon(url: String?) {
@@ -206,9 +213,18 @@ class AppItemViewHolder(view: View) : BaseItemViewHolder(view), AppItemView {
         this.retryListener = listener
     }
 
+    override fun setShowRemove(show: Boolean) {
+        removeButton.visibility = if (show) VISIBLE else GONE
+    }
+
+    override fun setOnRemoveClickListener(listener: (() -> Unit)?) {
+        this.removeListener = listener
+    }
+
     override fun onUnbind() {
         this.clickListener = null
         this.retryListener = null
+        this.removeListener = null
     }
 
 }

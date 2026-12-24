@@ -110,6 +110,8 @@ interface DetailsView {
 
     fun showDeletionDialog()
 
+    fun showDeleteReviewDialog(onConfirm: () -> Unit) {}
+
     fun showSecurityWarningDialog(title: String, message: String, downloadButton: String)
 
     fun showAbiWarningDialog(title: String, message: String, downloadButton: String)
@@ -739,6 +741,19 @@ class DetailsViewImpl(
                 deleteRelay.accept(true)
             }
             .setPositiveButton(R.string.no, null)
+            .create()
+        dialog?.show()
+    }
+
+    override fun showDeleteReviewDialog(onConfirm: () -> Unit) {
+        dialog?.dismiss()
+        dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.delete_review_title)
+            .setMessage(R.string.delete_review_message)
+            .setNegativeButton(R.string.delete) { _, _ ->
+                onConfirm()
+            }
+            .setPositiveButton(R.string.cancel, null)
             .create()
         dialog?.show()
     }

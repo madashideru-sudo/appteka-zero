@@ -15,16 +15,12 @@ import com.tomclaw.appsend.screen.avatar_crop.createAvatarCropActivityIntent
 import com.tomclaw.appsend.screen.avatar_crop.extractAvatarCropResultUri
 import com.tomclaw.appsend.screen.chat.createChatActivityIntent
 import com.tomclaw.appsend.screen.create_chat.di.CreateChatModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class CreateChatActivity : AppCompatActivity(), CreateChatPresenter.CreateChatRouter {
 
     @Inject
     lateinit var presenter: CreateChatPresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val pickImageLauncher =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -64,9 +60,6 @@ class CreateChatActivity : AppCompatActivity(), CreateChatPresenter.CreateChatRo
         val view = CreateChatViewImpl(window.decorView)
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-create-chat-screen")
-        }
     }
 
     override fun onStart() {
@@ -95,7 +88,6 @@ class CreateChatActivity : AppCompatActivity(), CreateChatPresenter.CreateChatRo
     }
 
     override fun openChatScreen(topicId: Int, title: String) {
-        analytics.trackEvent("create-chat-success")
         setResult(Activity.RESULT_OK)
         startActivity(createChatActivityIntent(this, topicId = topicId, title = title))
         finish()

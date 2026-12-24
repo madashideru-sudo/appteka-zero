@@ -16,7 +16,6 @@ import com.tomclaw.appsend.screen.auth.request_code.createRequestCodeActivityInt
 import com.tomclaw.appsend.screen.chat.createChatActivityIntent
 import com.tomclaw.appsend.screen.home.HomeFragment
 import com.tomclaw.appsend.screen.topics.di.TopicsModule
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -35,9 +34,6 @@ class TopicsFragment : Fragment(), TopicsPresenter.TopicsRouter, HomeFragment {
     @Inject
     lateinit var binder: ItemBinder
 
-    @Inject
-    lateinit var analytics: Analytics
-
     override fun onCreate(savedInstanceState: Bundle?) {
         val presenterState = savedInstanceState
             ?.getParcelableCompat(KEY_PRESENTER_STATE, ZipParcelable::class.java)
@@ -48,9 +44,6 @@ class TopicsFragment : Fragment(), TopicsPresenter.TopicsRouter, HomeFragment {
 
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-topics-fragment")
-        }
     }
 
     override fun onCreateView(

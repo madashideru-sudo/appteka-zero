@@ -30,7 +30,6 @@ import com.tomclaw.appsend.screen.reviews.createReviewsActivityIntent
 import com.tomclaw.appsend.screen.subscriptions.Tab
 import com.tomclaw.appsend.screen.subscriptions.createSubscriptionsActivityIntent
 import com.tomclaw.appsend.screen.uploads.createUploadsActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.ZipParcelable
 import com.tomclaw.appsend.util.getParcelableCompat
 import javax.inject.Inject
@@ -47,9 +46,6 @@ class ProfileFragment : Fragment(), ProfilePresenter.ProfileRouter, HomeFragment
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val authLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -78,9 +74,6 @@ class ProfileFragment : Fragment(), ProfilePresenter.ProfileRouter, HomeFragment
 
         super.onCreate(savedInstanceState)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-profile-fragment")
-        }
     }
 
     override fun onCreateView(

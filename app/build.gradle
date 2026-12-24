@@ -376,7 +376,6 @@ tasks.matching { it.name == 'packageRelease' || it.name == 'packageDebug' }.conf
 
 dependencies {
     // Standard Libraries
-    implementation 'com.github.solkin:bananalytics-android:v1.0.0'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation 'com.github.solkin:simple-image-loader:v1.3.0'
     implementation 'com.github.solkin:disk-lru-cache:v1.8'

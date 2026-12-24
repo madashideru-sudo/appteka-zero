@@ -13,7 +13,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.toBitmap
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.upload.createUploadActivityIntent
-import com.tomclaw.appsend.util.Analytics
 import com.tomclaw.appsend.util.GROUP_NOTIFICATIONS
 import com.tomclaw.appsend.util.NotificationIconHolder
 import com.tomclaw.appsend.util.crc32
@@ -43,7 +42,6 @@ interface UploadNotifications {
 
 class UploadNotificationsImpl(
     private val context: Context,
-    private val analytics: Analytics,
 ) : UploadNotifications {
 
     private val notificationManager =
@@ -211,7 +209,6 @@ class UploadNotificationsImpl(
             // Without this the stream would tear down the subscriber and leave the
             // foreground service with nothing left to stop it
             logDebug("[upload notification] Error: $error")
-            analytics.trackException(error, mapOf("reason" to "Upload status subscription error"))
             notificationManager.cancel(notificationId)
             notificationManager.cancel(UPLOAD_NOTIFICATION_ID)
             stop()

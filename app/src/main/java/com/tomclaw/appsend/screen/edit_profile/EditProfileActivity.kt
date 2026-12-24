@@ -12,16 +12,12 @@ import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.screen.avatar_crop.createAvatarCropActivityIntent
 import com.tomclaw.appsend.screen.avatar_crop.extractAvatarCropResultUri
 import com.tomclaw.appsend.screen.edit_profile.di.EditProfileModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
 
 class EditProfileActivity : AppCompatActivity(), EditProfilePresenter.EditProfileRouter {
 
     @Inject
     lateinit var presenter: EditProfilePresenter
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val pickImageLauncher =
         registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -54,9 +50,6 @@ class EditProfileActivity : AppCompatActivity(), EditProfilePresenter.EditProfil
         val view = EditProfileViewImpl(window.decorView)
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-edit-profile-screen")
-        }
     }
 
     override fun onStart() {

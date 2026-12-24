@@ -39,6 +39,8 @@ interface ItemListener {
 
     fun onRateClick(rating: Float, review: String?)
 
+    fun onDeleteReviewClick(rateId: Int) {}
+
     fun onVersionsClick()
 
     fun onMoreDetailsClick() {}

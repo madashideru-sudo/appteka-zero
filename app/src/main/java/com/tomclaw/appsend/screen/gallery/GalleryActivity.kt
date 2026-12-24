@@ -16,9 +16,7 @@ import com.tomclaw.appsend.util.adapter.SimpleRecyclerAdapter
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
 import com.tomclaw.appsend.screen.gallery.di.GalleryModule
-import com.tomclaw.appsend.util.Analytics
 import javax.inject.Inject
-
 
 class GalleryActivity : AppCompatActivity(), GalleryPresenter.GalleryRouter {
 
@@ -30,9 +28,6 @@ class GalleryActivity : AppCompatActivity(), GalleryPresenter.GalleryRouter {
 
     @Inject
     lateinit var binder: ItemBinder
-
-    @Inject
-    lateinit var analytics: Analytics
 
     private val saveFileLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -68,9 +63,6 @@ class GalleryActivity : AppCompatActivity(), GalleryPresenter.GalleryRouter {
 
         presenter.attachView(view)
 
-        if (savedInstanceState == null) {
-            analytics.trackEvent("open-gallery-screen")
-        }
     }
 
     override fun onStart() {

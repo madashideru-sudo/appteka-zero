@@ -9,6 +9,7 @@ data class LocalShelfItem(
     val title: String,
     val subtitle: String,
     val apps: List<LocalAppEntry>,
+    val isLocal: Boolean = true,
 ) : Item {
     companion object {
         const val TYPE_DOWNLOADS = 1

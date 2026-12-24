@@ -1,6 +1,7 @@
 package com.tomclaw.appsend.screen.profile
 
 import com.tomclaw.appsend.core.StoreApi
+import com.tomclaw.appsend.dto.AppEntity
 import com.tomclaw.appsend.screen.profile.api.EliminateUserResponse
 import com.tomclaw.appsend.screen.profile.api.SubscribeResponse
 import com.tomclaw.appsend.screen.profile.api.UnsubscribeResponse
@@ -9,12 +10,17 @@ import com.tomclaw.appsend.util.SchedulersFactory
 import com.tomclaw.appsend.util.isHttpError
 import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.core.Single
+import java.util.Locale
 
 interface ProfileInteractor {
 
     fun loadProfile(userId: Int?): Observable<ProfileData>
 
     fun loadUserApps(userId: Int?, offsetAppId: String?): Observable<UserAppsResponse>
+
+    fun loadUserDownloads(userId: Int): Observable<List<AppEntity>>
+
+    fun loadUserFavorites(userId: Int): Observable<List<AppEntity>>
 
     fun subscribe(userId: Int): Observable<SubscribeResponse>
 
@@ -26,6 +32,7 @@ interface ProfileInteractor {
 
 class ProfileInteractorImpl(
     private val api: StoreApi,
+    private val locale: Locale,
     private val schedulers: SchedulersFactory
 ) : ProfileInteractor {
 
@@ -55,6 +62,32 @@ class ProfileInteractorImpl(
             .map { list ->
                 list.result
             }
+            .toObservable()
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun loadUserDownloads(userId: Int): Observable<List<AppEntity>> {
+        return api
+            .getDownloadsList(
+                userId = userId,
+                appId = null,
+                locale = locale.language,
+            )
+            .map { it.result.files }
+            .onErrorReturn { emptyList() }
+            .toObservable()
+            .subscribeOn(schedulers.io())
+    }
+
+    override fun loadUserFavorites(userId: Int): Observable<List<AppEntity>> {
+        return api
+            .getFavoriteList(
+                userId = userId,
+                appId = null,
+                locale = locale.language,
+            )
+            .map { it.result.files }
+            .onErrorReturn { emptyList() }
             .toObservable()
             .subscribeOn(schedulers.io())
     }

@@ -87,8 +87,9 @@ class ProfileModule(
     @PerFragment
     internal fun provideInteractor(
         api: StoreApi,
+        locale: Locale,
         schedulers: SchedulersFactory
-    ): ProfileInteractor = ProfileInteractorImpl(api, schedulers)
+    ): ProfileInteractor = ProfileInteractorImpl(api, locale, schedulers)
 
     @Provides
     @PerFragment
