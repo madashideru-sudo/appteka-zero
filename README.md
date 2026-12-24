@@ -27,3 +27,11 @@
 <p>
   This ensures that Appteka Zero stays up-to-date with the official app.
 </p>
+
+<hr>
+
+<pre><code>*_zero-v*</code></pre>
+
+<p>
+  It represents the independent Appteka Zero updates.
+</p>
