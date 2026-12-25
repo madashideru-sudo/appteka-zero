@@ -19,7 +19,7 @@ android {
         minSdkVersion 23
         targetSdkVersion 36
         versionCode project.hasProperty("versionCode") ? Integer.parseInt(project.versionCode) : 1223
-        versionName = "24.0"
+        versionName = "24.0_zero-v1"
     }
 
     signingConfigs {

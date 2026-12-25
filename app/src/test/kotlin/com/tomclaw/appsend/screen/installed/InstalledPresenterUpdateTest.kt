@@ -83,6 +83,9 @@ class InstalledPresenterUpdateTest {
         override fun navigationClicks(): Observable<Unit> = Observable.never()
         override fun itemMenuClicks(): Observable<Pair<Int, AppItem>> = menuClicks
         override fun searchTextChanged(): Observable<String> = Observable.never()
+        override fun showSystemClicks(): Observable<Unit> = Observable.never()
+        override fun sortOrderSelected(): Observable<SortOrder> = Observable.never()
+        override fun updateShowSystemState(enabled: Boolean) = Unit
         override fun retryClicks(): Observable<Unit> = Observable.never()
         override fun refreshClicks(): Observable<Unit> = Observable.never()
         override fun isPullRefreshing(): Boolean = false

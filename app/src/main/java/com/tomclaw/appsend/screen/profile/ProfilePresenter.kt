@@ -3,7 +3,9 @@ package com.tomclaw.appsend.screen.profile
 import android.content.Context
 import android.os.Bundle
 import com.tomclaw.appsend.R
+import com.tomclaw.appsend.core.LocalAppEntry
 import com.tomclaw.appsend.core.LocalProfileStore
+import com.tomclaw.appsend.core.permissions.Capability
 import com.tomclaw.appsend.core.permissions.CapabilityAction
 import com.tomclaw.appsend.core.permissions.CapabilityPolicy
 import com.tomclaw.appsend.core.permissions.UserCapabilitiesProvider
@@ -99,6 +101,9 @@ class ProfilePresenterImpl(
 
     private val localProfileStore: LocalProfileStore? = context?.let { LocalProfileStore(it) }
     private var showingUnauthorized: Boolean = false
+    private var lastLocalDownloads: List<LocalAppEntry>? = null
+    private var lastLocalFavorites: List<LocalAppEntry>? = null
+    private var lastCapabilities: Map<String, Capability>? = null
 
     private var view: ProfileView? = null
     private var router: ProfilePresenter.ProfileRouter? = null
@@ -137,7 +142,11 @@ class ProfilePresenterImpl(
         }
         subscriptions += capabilitiesProvider.observeCapabilities()
             .observeOn(schedulers.mainThread())
-            .subscribe { bindProfile() }
+            .subscribe { capabilities ->
+                if (profile != null && capabilities != lastCapabilities) {
+                    bindProfile()
+                }
+            }
 
         if (withToolbar == true) {
             view.showToolbar()
@@ -186,11 +195,14 @@ class ProfilePresenterImpl(
             if (needsShelfRefresh) {
                 needsShelfRefresh = false
                 loadShelves()
-            } else {
-                bindProfile()
             }
         } else if (showingUnauthorized) {
-            bindUnauthorized()
+            val store = localProfileStore
+            val downloads = store?.getDownloads()
+            val favorites = store?.getFavorites()
+            if (downloads != lastLocalDownloads || favorites != lastLocalFavorites) {
+                bindUnauthorized()
+            }
         }
     }
 
@@ -350,8 +362,15 @@ class ProfilePresenterImpl(
     private fun onProfileLoaded(profile: ProfileData?, uploads: List<AppEntity>) {
         this.profile = profile
         this.uploads = ArrayList(uploads)
-        bindProfile()
-        loadShelves()
+        val p = profile?.profile
+        val hasShelves = p != null && p.userId > 0 && ((p.downloadsCount ?: 0) > 0 || p.favoritesCount > 0)
+        if (hasShelves) {
+            loadShelves()
+        } else {
+            this.downloadsList = ArrayList()
+            this.favoritesList = ArrayList()
+            bindProfile()
+        }
     }
 
     private fun loadShelves() {
@@ -359,12 +378,12 @@ class ProfilePresenterImpl(
         val targetUserId = targetProfile.userId
         if (targetUserId <= 0) return
         val loadDownloads = if ((targetProfile.downloadsCount ?: 0) > 0 || !downloadsList.isNullOrEmpty()) {
-            interactor.loadUserDownloads(targetUserId)
+            interactor.loadUserDownloads(targetUserId).onErrorReturnItem(emptyList())
         } else {
             io.reactivex.rxjava3.core.Observable.just(emptyList<AppEntity>())
         }
         val loadFavorites = if (targetProfile.favoritesCount > 0 || !favoritesList.isNullOrEmpty()) {
-            interactor.loadUserFavorites(targetUserId)
+            interactor.loadUserFavorites(targetUserId).onErrorReturnItem(emptyList())
         } else {
             io.reactivex.rxjava3.core.Observable.just(emptyList<AppEntity>())
         }
@@ -376,7 +395,7 @@ class ProfilePresenterImpl(
                     this.favoritesList = ArrayList(favorites)
                     bindProfile()
                 },
-                { }
+                { bindProfile() }
             )
     }
 
@@ -427,6 +446,7 @@ class ProfilePresenterImpl(
         showingUnauthorized = false
 
         val capabilities = capabilitiesProvider.getCapabilities()
+        lastCapabilities = capabilities
         items.clear()
         val ctx = context
         val dlCount = downloadsList?.size?.takeIf { it > 0 } ?: (profile.profile.downloadsCount ?: 0)
@@ -473,6 +493,8 @@ class ProfilePresenterImpl(
         if (ctx != null && store != null) {
             val downloads = store.getDownloads()
             val favorites = store.getFavorites()
+            lastLocalDownloads = downloads
+            lastLocalFavorites = favorites
             items += converter.unauthorizedProfile(
                 downloadsTitle = ctx.getString(R.string.download_history),
                 downloadsSubtitle = ctx.resources.getQuantityString(

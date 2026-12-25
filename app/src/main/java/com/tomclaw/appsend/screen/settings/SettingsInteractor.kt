@@ -107,6 +107,7 @@ class SettingsInteractorImpl(
                     resourceProvider.getPrefDarkThemeKey() -> prefs.getBoolean(key, false)
                     resourceProvider.getPrefThemeModeKey() -> prefs.getInt(key, -1)
                     resourceProvider.getPrefDynamicColorsKey() -> prefs.getBoolean(key, true)
+                    resourceProvider.getPrefPureBlackKey() -> prefs.getBoolean(key, false)
                     resourceProvider.getPrefShowSystemKey() -> prefs.getBoolean(key, false)
                     resourceProvider.getPrefSortOrderKey() -> prefs.getString(key, "")
                     else -> null

@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.text.Editable
-import android.text.TextUtils
 import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -22,7 +21,6 @@ import android.widget.ScrollView
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
@@ -99,7 +97,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
         setupDynamicColorsPreference()
         setupSeedColorPreference()
         setupLanguagePreference()
-        setupSortOrderPreference()
         setupInstallMethodPreference()
         setupBlockedTagsPreference()
         setupClearCachePreference()
@@ -212,15 +209,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
             }
             .setNegativeButton(R.string.cancel, null)
             .show()
-    }
-
-    private fun setupSortOrderPreference() {
-        findPreference<Preference>(getString(R.string.pref_sort_order))?.let { pref ->
-            pref.setOnPreferenceClickListener {
-                showSortDialog(pref)
-                true
-            }
-        }
     }
 
     private fun setupInstallMethodPreference() {
@@ -502,6 +490,10 @@ class SettingsFragment : PreferenceFragmentCompat(),
                     ?.let { updateSeedColorState(it) }
                 restartActivity()
             }
+
+            getString(R.string.pref_pure_black) -> {
+                restartActivity()
+            }
         }
     }
 
@@ -581,26 +573,6 @@ class SettingsFragment : PreferenceFragmentCompat(),
                     sp.edit().putInt(key, selected).apply()
                     themeManager.applyNightMode()
                 }
-                d.dismiss()
-            }
-            .show()
-    }
-
-    private fun showSortDialog(pref: Preference) {
-        val sp = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        val key = getString(R.string.pref_sort_order)
-
-        val entries = resources.getTextArray(R.array.pref_sort_order_strings)
-        val values = resources.getTextArray(R.array.pref_sort_order_values)
-
-        val current = sp.getString(key, getString(R.string.pref_sort_order_default))
-        val index = values.indexOfFirst { TextUtils.equals(it, current) }.coerceAtLeast(0)
-
-        MaterialAlertDialogBuilder(requireActivity())
-            .setTitle(pref.title)
-            .setSingleChoiceItems(entries, index) { d, which ->
-                sp.edit().putString(key, values[which].toString()).apply()
-                requireActivity().setResult(AppCompatActivity.RESULT_OK)
                 d.dismiss()
             }
             .show()

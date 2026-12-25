@@ -39,6 +39,7 @@ class LocalShelfItemViewHolder(view: View) : BaseItemViewHolder(view), LocalShel
     init {
         header.setOnClickListener { headerClickListener?.invoke() }
         recycler.layoutManager = LinearLayoutManager(view.context, RecyclerView.HORIZONTAL, false)
+        recycler.itemAnimator = null
         recycler.adapter = appsAdapter
     }
 
@@ -69,8 +70,19 @@ private class LocalShelfAppsAdapter(
 
     private val items = mutableListOf<LocalAppEntry>()
 
+    init {
+        setHasStableIds(true)
+    }
+
+    override fun getItemId(position: Int): Long {
+        val entry = items[position]
+        val key = entry.ref?.takeIf { it.isNotEmpty() } ?: entry.appId
+        return key.hashCode().toLong() and 0xFFFFFFFFL
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     fun submit(newItems: List<LocalAppEntry>) {
+        if (items == newItems) return
         items.clear()
         items.addAll(newItems)
         notifyDataSetChanged()
@@ -94,13 +106,19 @@ private class LocalShelfAppsAdapter(
         private val ratingContainer: View = view.findViewById(R.id.rating_container)
         private val rating: TextView = view.findViewById(R.id.app_rating)
 
+        private var boundIconUrl: String? = null
+
         fun bind(entry: LocalAppEntry, onClick: (LocalAppEntry) -> Unit) {
-            icon.fetch(entry.icon.orEmpty()) {
-                centerCrop()
-                placeholder(R.drawable.app_placeholder)
-                onLoading { imageView ->
-                    imageView.scaleType = ImageView.ScaleType.CENTER_CROP
-                    imageView.setImageResource(R.drawable.app_placeholder)
+            val iconUrl = entry.icon.orEmpty()
+            if (iconUrl != boundIconUrl) {
+                boundIconUrl = iconUrl
+                icon.fetch(iconUrl) {
+                    centerCrop()
+                    placeholder(R.drawable.app_placeholder)
+                    onLoading { imageView ->
+                        imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+                        imageView.setImageResource(R.drawable.app_placeholder)
+                    }
                 }
             }
             name.text = entry.title

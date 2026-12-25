@@ -11,7 +11,15 @@ interface InstalledPreferencesProvider {
 
     fun isShowSystemApps(): Boolean
 
+    fun setShowSystemApps(enabled: Boolean)
+
+    fun isSystemAppsWarningShown(): Boolean
+
+    fun setSystemAppsWarningShown()
+
     fun getSortOrder(): SortOrder
+
+    fun setSortOrder(order: SortOrder)
 
     fun getSkippedUpdates(): Map<String, Int>
 
@@ -41,6 +49,18 @@ class InstalledPreferencesProviderImpl(
         return preferences.getBoolean(SHOW_SYSTEM_APPS_PREF_KEY, false)
     }
 
+    override fun setShowSystemApps(enabled: Boolean) {
+        preferences.edit { putBoolean(SHOW_SYSTEM_APPS_PREF_KEY, enabled) }
+    }
+
+    override fun isSystemAppsWarningShown(): Boolean {
+        return preferences.getBoolean(SHOW_SYSTEM_APPS_WARNING_SHOWN_PREF_KEY, false)
+    }
+
+    override fun setSystemAppsWarningShown() {
+        preferences.edit { putBoolean(SHOW_SYSTEM_APPS_WARNING_SHOWN_PREF_KEY, true) }
+    }
+
     override fun getSortOrder(): SortOrder {
         val order = preferences.getString(SORT_ORDER_PREF_KEY, SORT_ORDER_ASCENDING)
         return when (order) {
@@ -51,6 +71,17 @@ class InstalledPreferencesProviderImpl(
             SORT_ORDER_UPDATE_TIME -> SortOrder.UPDATE_TIME
             else -> SortOrder.ASCENDING
         }
+    }
+
+    override fun setSortOrder(order: SortOrder) {
+        val value = when (order) {
+            SortOrder.ASCENDING -> SORT_ORDER_ASCENDING
+            SortOrder.DESCENDING -> SORT_ORDER_DESCENDING
+            SortOrder.APP_SIZE -> SORT_ORDER_APP_SIZE
+            SortOrder.INSTALL_TIME -> SORT_ORDER_INSTALL_TIME
+            SortOrder.UPDATE_TIME -> SORT_ORDER_UPDATE_TIME
+        }
+        preferences.edit { putString(SORT_ORDER_PREF_KEY, value) }
     }
 
     override fun getSkippedUpdates(): Map<String, Int> {
@@ -79,6 +110,7 @@ enum class SortOrder {
 
 const val DARK_THEME_PREF_KEY = "pref_dark_theme"
 const val SHOW_SYSTEM_APPS_PREF_KEY = "pref_show_system"
+const val SHOW_SYSTEM_APPS_WARNING_SHOWN_PREF_KEY = "pref_show_system_warning_shown"
 const val SORT_ORDER_PREF_KEY = "pref_sort_order"
 const val SORT_ORDER_ASCENDING = "sort_order_ascending"
 const val SORT_ORDER_DESCENDING = "sort_order_descending"

@@ -9,6 +9,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import com.google.android.material.appbar.AppBarLayout
 import com.tomclaw.appsend.appComponent
 import com.tomclaw.appsend.R
@@ -39,6 +40,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     private lateinit var homeView: HomeView
     private val handler: Handler = Handler(Looper.getMainLooper())
     private var pendingFragmentRunnable: Runnable? = null
+    private var activeTabTag: String? = null
 
     private val backCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -62,6 +64,9 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.home_activity)
 
+        activeTabTag = savedInstanceState?.getString(KEY_ACTIVE_TAB_TAG)
+            ?: supportFragmentManager.fragments.firstOrNull { it.id == R.id.frame && !it.isHidden }?.tag
+
         onBackPressedDispatcher.addCallback(backCallback)
 
         homeView = HomeViewImpl(this, window.decorView)
@@ -71,28 +76,24 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     }
 
     override fun showStoreFragment() {
-        val fragment = getOrCreateFragment(INDEX_STORE) { createStoreFragment() }
-        replaceFragment(fragment, INDEX_STORE)
+        switchFragment(INDEX_STORE) { createStoreFragment() }
     }
 
     override fun showFeedFragment() {
-        val fragment = getOrCreateFragment(INDEX_FEED) { createFeedFragment() }
-        replaceFragment(fragment, INDEX_FEED)
+        switchFragment(INDEX_FEED) { createFeedFragment() }
     }
 
     override fun showTopicsFragment() {
-        val fragment = getOrCreateFragment(INDEX_DISCUSS) { createTopicsFragment() }
-        replaceFragment(fragment, INDEX_DISCUSS)
+        switchFragment(INDEX_DISCUSS) { createTopicsFragment() }
     }
 
     override fun showProfileFragment() {
-        val fragment = getOrCreateFragment(INDEX_PROFILE) { createProfileFragment() }
-        replaceFragment(fragment, INDEX_PROFILE)
+        switchFragment(INDEX_PROFILE) { createProfileFragment() }
     }
 
     fun invalidateFragment(data: Intent?) {
         val pendingRunnable = Runnable {
-            val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+            val fragment = currentFragment() as? HomeFragment
             fragment?.handleEvent(data)
         }
         handler.post(pendingRunnable)
@@ -143,30 +144,50 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
         startActivity(intent)
     }
 
-    private fun getOrCreateFragment(index: Int, creator: () -> Fragment): Fragment {
-        return supportFragmentManager.findFragmentByTag("fragment$index") ?: let {
-            creator.invoke()
-        }
+    private fun currentFragment(): Fragment? {
+        return activeTabTag?.let { supportFragmentManager.findFragmentByTag(it) }
+            ?: supportFragmentManager.fragments.firstOrNull { it.id == R.id.frame && !it.isHidden }
     }
 
-    private fun replaceFragment(fragment: Fragment, index: Int) {
+    private fun switchFragment(index: Int, creator: () -> Fragment) {
         val tag = "fragment$index"
+        val current = supportFragmentManager.findFragmentByTag(tag)
         // Returning from another screen re-binds the current tab, and so
-        // does every status load. Replacing the fragment with itself
-        // would throw away its list position and blink the app bar
-        // through a lift reset each time.
-        if (supportFragmentManager.findFragmentById(R.id.frame)?.tag == tag) return
+        // does every status load. Re-running the transaction for the
+        // already visible tab is unnecessary work.
+        if (activeTabTag == tag && current != null && current.isAdded && !current.isHidden) {
+            return
+        }
 
         pendingFragmentRunnable?.let { handler.removeCallbacks(it) }
         val runnable = Runnable {
             if (!isFinishing && !supportFragmentManager.isStateSaved) {
-                supportFragmentManager
+                val transaction = supportFragmentManager
                     .beginTransaction()
                     .setCustomAnimations(0, 0)
-                    .replace(R.id.frame, fragment, tag)
-                    .commitAllowingStateLoss()
-                resetAppBarLift()
-                refreshBackCallback()
+                for (existing in supportFragmentManager.fragments) {
+                    if (existing.id == R.id.frame && existing.tag != tag && !existing.isHidden) {
+                        transaction.hide(existing)
+                        transaction.setMaxLifecycle(existing, Lifecycle.State.STARTED)
+                    }
+                }
+                val target = supportFragmentManager.findFragmentByTag(tag)
+                if (target == null) {
+                    val created = creator()
+                    transaction.add(R.id.frame, created, tag)
+                    transaction.setMaxLifecycle(created, Lifecycle.State.RESUMED)
+                } else {
+                    transaction.show(target)
+                    transaction.setMaxLifecycle(target, Lifecycle.State.RESUMED)
+                }
+                activeTabTag = tag
+                transaction.runOnCommit {
+                    if (!isFinishing) {
+                        updateAppBarLiftTarget(supportFragmentManager.findFragmentByTag(tag))
+                        refreshBackCallback()
+                    }
+                }
+                transaction.commitAllowingStateLoss()
             }
         }
         pendingFragmentRunnable = runnable
@@ -174,16 +195,15 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     }
 
     /**
-     * The tabs share one app bar, so a tab left scrolled would hand the
-     * next one a lifted bar over content sitting at the top. The bar
-     * also caches the view it watches, and that view belongs to the
-     * outgoing fragment — re-setting the id drops the stale reference so
-     * the incoming list is found instead.
+     * The tabs share one app bar, so bind lift-on-scroll to the active
+     * tab's recycler instead of a hidden fragment's view, and match its
+     * current scroll position immediately.
      */
-    private fun resetAppBarLift() {
+    private fun updateAppBarLiftTarget(fragment: Fragment?) {
         val appBar = findViewById<AppBarLayout>(R.id.app_bar_layout)
-        appBar.liftOnScrollTargetViewId = R.id.recycler
-        appBar.setLifted(false)
+        val recycler = fragment?.view?.findViewById<android.view.View>(R.id.recycler)
+        appBar.setLiftOnScrollTargetView(recycler)
+        appBar.setLifted(recycler?.canScrollVertically(-1) == true)
     }
 
     override fun onStart() {
@@ -211,6 +231,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBundle(KEY_PRESENTER_STATE, presenter.saveState())
+        outState.putString(KEY_ACTIVE_TAB_TAG, activeTabTag)
     }
 
     override fun openAppScreen(appId: String, title: String) {
@@ -244,19 +265,19 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     }
 
     override fun canCurrentFragmentHandleBack(): Boolean {
-        val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+        val fragment = currentFragment() as? HomeFragment
         return fragment?.canHandleBack() == true
     }
 
     override fun handleCurrentFragmentBack(): Boolean {
-        val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+        val fragment = currentFragment() as? HomeFragment
         val handled = fragment?.onBackPressed() == true
         refreshBackCallback()
         return handled
     }
 
     fun refreshBackCallback() {
-        val currentTab = supportFragmentManager.findFragmentById(R.id.frame)?.tag
+        val currentTab = currentFragment()?.tag
         backCallback.isEnabled = currentTab != "fragment$INDEX_STORE" || canCurrentFragmentHandleBack()
     }
 
@@ -269,7 +290,7 @@ class HomeActivity : AppCompatActivity(), HomePresenter.HomeRouter {
     }
 
     override fun onTabReselected() {
-        val fragment = supportFragmentManager.findFragmentById(R.id.frame) as? HomeFragment
+        val fragment = currentFragment() as? HomeFragment
         fragment?.onReselect()
     }
 
@@ -280,6 +301,7 @@ fun createHomeActivityIntent(
 ): Intent = Intent(context, HomeActivity::class.java)
 
 private const val KEY_PRESENTER_STATE = "presenter_state"
+private const val KEY_ACTIVE_TAB_TAG = "active_tab_tag"
 private const val INDEX_STORE = 0
 private const val INDEX_FEED = 1
 private const val INDEX_DISCUSS = 2

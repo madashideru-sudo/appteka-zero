@@ -21,7 +21,6 @@ import com.tomclaw.appsend.screen.profile.adapter.unauthorized.UnauthorizedItem
 import com.tomclaw.appsend.screen.profile.adapter.uploads.UploadsItem
 import com.tomclaw.appsend.screen.profile.api.Profile
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
 
 interface ProfileConverter {
 
@@ -56,8 +55,6 @@ interface ProfileConverter {
 
 class ProfileConverterImpl : ProfileConverter {
 
-    private val id = AtomicLong(1)
-
     override fun convertProfile(
         profile: Profile,
         uploads: List<AppEntity>?,
@@ -75,7 +72,7 @@ class ProfileConverterImpl : ProfileConverter {
         var isInactive = true
         items.add(
             HeaderItem(
-                id = id.incrementAndGet(),
+                id = ID_HEADER,
                 userName = profile.name,
                 userEmail = if (isSelf) profile.email else null,
                 userBio = profile.bio,
@@ -95,7 +92,7 @@ class ProfileConverterImpl : ProfileConverter {
         if (profile.feedCount + profile.subsCount + profile.pubsCount > 0) {
             items.add(
                 FeedItem(
-                    id = id.incrementAndGet(),
+                    id = ID_FEED,
                     feedCount = profile.feedCount,
                     subsCount = profile.subsCount,
                     pubsCount = profile.pubsCount,
@@ -114,7 +111,7 @@ class ProfileConverterImpl : ProfileConverter {
         if (isSelf && canEnterModeration && moderation != null) {
             items.add(
                 ModerationItem(
-                    id = id.incrementAndGet(),
+                    id = ID_MODERATION,
                     count = moderation.count,
                 )
             )
@@ -125,7 +122,7 @@ class ProfileConverterImpl : ProfileConverter {
 
             items.add(
                 UploadsItem(
-                    id = id.incrementAndGet(),
+                    id = ID_UPLOADS,
                     userId = profile.userId,
                     uploads = profile.filesCount,
                     downloads = profile.totalDownloads,
@@ -137,11 +134,11 @@ class ProfileConverterImpl : ProfileConverter {
         if (profile.reviewsCount > 0 && profile.lastReviews != null) {
             items.add(
                 ReviewsItem(
-                    id = id.incrementAndGet(),
+                    id = ID_REVIEWS,
                     count = profile.reviewsCount,
                     items = profile.lastReviews.map { entity ->
                         ReviewItem(
-                            id = id.incrementAndGet(),
+                            id = REVIEW_ID_OFFSET + entity.rating.rateId.toLong(),
                             appId = entity.file.appId,
                             rateId = entity.rating.rateId,
                             icon = entity.file.icon,
@@ -161,7 +158,7 @@ class ProfileConverterImpl : ProfileConverter {
             if (!downloadsTitle.isNullOrEmpty() && !downloadsSubtitle.isNullOrEmpty()) {
                 items.add(
                     LocalShelfItem(
-                        id = id.incrementAndGet(),
+                        id = ID_DOWNLOADS,
                         type = LocalShelfItem.TYPE_DOWNLOADS,
                         title = downloadsTitle,
                         subtitle = downloadsSubtitle,
@@ -172,7 +169,7 @@ class ProfileConverterImpl : ProfileConverter {
             } else {
                 items.add(
                     DownloadsItem(
-                        id = id.incrementAndGet(),
+                        id = ID_DOWNLOADS,
                         count = downloadsCount,
                     )
                 )
@@ -183,7 +180,7 @@ class ProfileConverterImpl : ProfileConverter {
             if (!favoritesTitle.isNullOrEmpty() && !favoritesSubtitle.isNullOrEmpty()) {
                 items.add(
                     LocalShelfItem(
-                        id = id.incrementAndGet(),
+                        id = ID_FAVORITES,
                         type = LocalShelfItem.TYPE_FAVORITES,
                         title = favoritesTitle,
                         subtitle = favoritesSubtitle,
@@ -194,7 +191,7 @@ class ProfileConverterImpl : ProfileConverter {
             } else {
                 items.add(
                     FavoritesItem(
-                        id = id.incrementAndGet(),
+                        id = ID_FAVORITES,
                         count = profile.favoritesCount,
                     )
                 )
@@ -203,7 +200,7 @@ class ProfileConverterImpl : ProfileConverter {
         }
         if (isInactive) {
             items.add(
-                PlaceholderItem(id = id.incrementAndGet())
+                PlaceholderItem(id = ID_PLACEHOLDER)
             )
         }
         return items
@@ -211,7 +208,7 @@ class ProfileConverterImpl : ProfileConverter {
 
     override fun unauthorizedProfile(): List<Item> {
         return listOf(
-            UnauthorizedItem(id = 1)
+            UnauthorizedItem(id = ID_UNAUTHORIZED)
         )
     }
 
@@ -224,16 +221,16 @@ class ProfileConverterImpl : ProfileConverter {
         favorites: List<LocalAppEntry>,
     ): List<Item> {
         return listOf(
-            UnauthorizedItem(id = 1),
+            UnauthorizedItem(id = ID_UNAUTHORIZED),
             LocalShelfItem(
-                id = 2,
+                id = ID_DOWNLOADS,
                 type = LocalShelfItem.TYPE_DOWNLOADS,
                 title = downloadsTitle,
                 subtitle = downloadsSubtitle,
                 apps = downloads,
             ),
             LocalShelfItem(
-                id = 3,
+                id = ID_FAVORITES,
                 type = LocalShelfItem.TYPE_FAVORITES,
                 title = favoritesTitle,
                 subtitle = favoritesSubtitle,
@@ -256,8 +253,9 @@ class ProfileConverterImpl : ProfileConverter {
 
     override fun convertApps(uploads: List<AppEntity>?): List<AppItem> {
         return uploads.orEmpty().map { entity ->
+            val stableKey = entity.ref?.takeIf { it.isNotEmpty() } ?: entity.appId
             AppItem(
-                id = id.incrementAndGet(),
+                id = APP_ID_OFFSET + (stableKey.hashCode().toLong() and 0xFFFFFFFFL),
                 appId = entity.appId,
                 ref = entity.ref,
                 icon = entity.icon,
@@ -265,6 +263,20 @@ class ProfileConverterImpl : ProfileConverter {
                 rating = entity.rating
             )
         }
+    }
+
+    private companion object {
+        const val ID_HEADER = 1L
+        const val ID_UNAUTHORIZED = 1L
+        const val ID_FEED = 2L
+        const val ID_MODERATION = 3L
+        const val ID_UPLOADS = 4L
+        const val ID_REVIEWS = 5L
+        const val ID_DOWNLOADS = 6L
+        const val ID_FAVORITES = 7L
+        const val ID_PLACEHOLDER = 8L
+        const val APP_ID_OFFSET = 1L shl 33
+        const val REVIEW_ID_OFFSET = 1L shl 34
     }
 
 }

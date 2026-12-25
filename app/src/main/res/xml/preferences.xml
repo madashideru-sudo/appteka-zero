@@ -21,6 +21,14 @@
             app:useMaterialThemeColors="true"
             android:icon="@drawable/ic_dynamic_color" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/pref_pure_black"
+            android:title="@string/pref_title_pure_black"
+            android:summary="@string/pref_summary_pure_black"
+            app:useMaterialThemeColors="true"
+            android:icon="@drawable/ic_contrast" />
+
         <Preference
             android:key="@string/pref_seed_color"
             android:title="@string/pref_title_seed_color"
@@ -49,21 +57,6 @@
         android:key="@string/pref_category_app_behavior_key"
         android:title="@string/pref_category_app_behavior_title"
         app:useMaterialThemeColors="true">
-
-        <SwitchPreferenceCompat
-            android:defaultValue="@bool/pref_show_system_default"
-            android:key="@string/pref_show_system"
-            android:summary="@string/pref_summary_show_system"
-            android:title="@string/pref_title_show_system"
-            app:useMaterialThemeColors="true"
-            android:icon="@drawable/ic_show_system" />
-            
-        <Preference
-            android:key="@string/pref_sort_order"
-            android:summary="@string/pref_summary_sort_order"
-            android:title="@string/pref_title_sort_order"
-            app:useMaterialThemeColors="true"
-            android:icon="@drawable/ic_sort_order" />
 
         <Preference
             android:key="@string/pref_install_method"

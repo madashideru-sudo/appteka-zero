@@ -126,8 +126,10 @@ class ProfileViewImpl(
         adapter.setHasStableIds(true)
         recycler.adapter = adapter
         recycler.layoutManager = layoutManager
-        recycler.itemAnimator = DefaultItemAnimator()
-        recycler.itemAnimator?.changeDuration = DURATION_MEDIUM
+        recycler.itemAnimator = DefaultItemAnimator().apply {
+            changeDuration = DURATION_MEDIUM
+            supportsChangeAnimations = false
+        }
 
         // Insets: content keeps clear of the navigation
         // bar while still scrolling underneath it.

@@ -96,6 +96,12 @@
     <color name="surface_container_light">#F5F5F5</color>
     <color name="surface_container_dark">#1A1A1B</color>
 
+    <!-- Pure black (AMOLED) colors -->
+    <color name="discuss_bubble_color_amoled">#141414</color>
+    <color name="divider_amoled">#242424</color>
+    <color name="block_grey_color_amoled">#1C1C1C</color>
+    <color name="feed_outline_color_amoled">#1F1F1F</color>
+
     <!-- Main App Theme - Material3 Expressive with DayNight support -->
     <style name="AppTheme" parent="Theme.Material3Expressive.DynamicColors.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -437,6 +443,40 @@
 
     <style name="DefaultThemeOverlay">
         <item name="bottomNavigationStyle">@style/AppBottomNavigationView</item>
+    </style>
+
+    <!--
+        Pure black (AMOLED) overlay applied on top of the active dark theme
+        (with or without Dynamic Colors / custom seed color). Only neutral
+        backgrounds, surfaces and dividers are overridden so accent and
+        container colors stay untouched.
+    -->
+    <style name="PureBlackThemeOverlay">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+
+        <item name="colorSurface">@android:color/black</item>
+        <item name="colorSurfaceDim">@android:color/black</item>
+        <item name="colorSurfaceBright">#1C1C1C</item>
+        <item name="colorSurfaceContainerLowest">@android:color/black</item>
+        <item name="colorSurfaceContainerLow">#0A0A0A</item>
+        <item name="colorSurfaceContainer">#121212</item>
+        <item name="colorSurfaceContainerHigh">#1A1A1A</item>
+        <item name="colorSurfaceContainerHighest">#222222</item>
+
+        <item name="bottom_bar_background">@android:color/black</item>
+        <item name="toolbar_background">@android:color/black</item>
+        <item name="search_toolbar_background">@android:color/black</item>
+        <item name="feed_background_color">@android:color/black</item>
+        <item name="donate_card_background">#0A0A0A</item>
+        <item name="discuss_bubble_color">@color/discuss_bubble_color_amoled</item>
+        <item name="compose_gradient">@drawable/compose_gradient_amoled</item>
+        <item name="divider_color">@color/divider_amoled</item>
+        <item name="block_grey_color">@color/block_grey_color_amoled</item>
+        <item name="feed_outline_color">@color/feed_outline_color_amoled</item>
+        <item name="reaction_background_color">#161616</item>
+        <item name="reaction_border_color">#262626</item>
+        <item name="category_dropdown_background">?attr/colorSurfaceContainerLow</item>
     </style>
 
     <!--

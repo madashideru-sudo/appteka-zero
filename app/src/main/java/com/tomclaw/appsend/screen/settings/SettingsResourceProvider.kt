@@ -13,6 +13,8 @@ interface SettingsResourceProvider {
 
     fun getPrefDynamicColorsKey(): String
 
+    fun getPrefPureBlackKey(): String
+
     fun getPrefSortOrderKey(): String
 
     fun getSystemAppsWarningTitle(): String
@@ -46,6 +48,9 @@ class SettingsResourceProviderImpl(
 
     override fun getPrefDynamicColorsKey(): String =
         resources.getString(R.string.pref_dynamic_colors)
+
+    override fun getPrefPureBlackKey(): String =
+        resources.getString(R.string.pref_pure_black)
 
     override fun getPrefSortOrderKey(): String =
         resources.getString(R.string.pref_sort_order)

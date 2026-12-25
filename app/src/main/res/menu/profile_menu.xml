@@ -6,7 +6,7 @@
         android:icon="@drawable/ic_share_variant"
         android:title="@string/share_url"
         app:iconTint="?android:textColorPrimary"
-        app:showAsAction="ifRoom|withText" />
+        app:showAsAction="ifRoom" />
     <item
         android:id="@+id/menu_more"
         android:icon="@drawable/ic_dots_vertical"

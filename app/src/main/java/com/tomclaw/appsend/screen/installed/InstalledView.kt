@@ -13,6 +13,7 @@ import android.widget.ViewFlipper
 import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.SearchView
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.MenuItemCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DefaultItemAnimator
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -22,6 +23,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.jakewharton.rxrelay3.PublishRelay
 import com.tomclaw.appsend.R
@@ -66,6 +68,10 @@ interface InstalledView {
 
     fun showUpdateSkippedSnackbar(text: String, onUndo: () -> Unit)
 
+    fun updateShowSystemState(enabled: Boolean)
+
+    fun showSystemAppsWarning()
+
     fun stopPullRefreshing()
 
     fun isPullRefreshing(): Boolean
@@ -75,6 +81,10 @@ interface InstalledView {
     fun itemMenuClicks(): Observable<Pair<Int, AppItem>>
 
     fun searchTextChanged(): Observable<String>
+
+    fun showSystemClicks(): Observable<Unit>
+
+    fun sortOrderSelected(): Observable<SortOrder>
 
     fun retryClicks(): Observable<Unit>
 
@@ -100,6 +110,8 @@ class InstalledViewImpl(
     private val navigationRelay = PublishRelay.create<Unit>()
     private val itemMenuRelay = PublishRelay.create<Pair<Int, AppItem>>()
     private val searchTextRelay = PublishRelay.create<String>()
+    private val showSystemRelay = PublishRelay.create<Unit>()
+    private val sortOrderRelay = PublishRelay.create<SortOrder>()
     private val retryRelay = PublishRelay.create<Unit>()
     private val refreshRelay = PublishRelay.create<Unit>()
 
@@ -107,6 +119,21 @@ class InstalledViewImpl(
         toolbar.setTitle(R.string.nav_installed)
         toolbar.inflateMenu(R.menu.installed_menu)
         toolbar.setNavigationOnClickListener { navigationRelay.accept(Unit) }
+        toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_show_system -> {
+                    showSystemRelay.accept(Unit)
+                    true
+                }
+
+                R.id.menu_sort_order -> {
+                    showSortDialog()
+                    true
+                }
+
+                else -> false
+            }
+        }
         val searchItem: MenuItem = toolbar.menu.findItem(R.id.menu_search)
         val searchView: SearchView = searchItem.actionView as SearchView
         searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
@@ -359,6 +386,57 @@ class InstalledViewImpl(
             .show()
     }
 
+    override fun updateShowSystemState(enabled: Boolean) {
+        val item = toolbar.menu.findItem(R.id.menu_show_system) ?: return
+        item.isChecked = enabled
+        val tintColor = if (enabled) {
+            MaterialColors.getColor(toolbar, androidx.appcompat.R.attr.colorPrimary)
+        } else {
+            MaterialColors.getColor(toolbar, android.R.attr.textColorPrimary)
+        }
+        MenuItemCompat.setIconTintList(item, ColorStateList.valueOf(tintColor))
+    }
+
+    override fun showSystemAppsWarning() {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.system_apps_warning_title)
+            .setMessage(R.string.system_apps_warning_message)
+            .setPositiveButton(R.string.got_it, null)
+            .show()
+    }
+
+    private fun showSortDialog() {
+        val entries = context.resources.getTextArray(R.array.pref_sort_order_strings)
+        val values = context.resources.getTextArray(R.array.pref_sort_order_values)
+        val currentOrder = preferences.getSortOrder()
+        val currentValue = when (currentOrder) {
+            SortOrder.ASCENDING -> SORT_ORDER_ASCENDING
+            SortOrder.DESCENDING -> SORT_ORDER_DESCENDING
+            SortOrder.APP_SIZE -> SORT_ORDER_APP_SIZE
+            SortOrder.INSTALL_TIME -> SORT_ORDER_INSTALL_TIME
+            SortOrder.UPDATE_TIME -> SORT_ORDER_UPDATE_TIME
+        }
+        val index = values.indexOfFirst { it.toString() == currentValue }.coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.pref_title_sort_order)
+            .setSingleChoiceItems(entries, index) { dialog, which ->
+                val selected = when (values[which].toString()) {
+                    SORT_ORDER_ASCENDING -> SortOrder.ASCENDING
+                    SORT_ORDER_DESCENDING -> SortOrder.DESCENDING
+                    SORT_ORDER_APP_SIZE -> SortOrder.APP_SIZE
+                    SORT_ORDER_INSTALL_TIME -> SortOrder.INSTALL_TIME
+                    SORT_ORDER_UPDATE_TIME -> SortOrder.UPDATE_TIME
+                    else -> SortOrder.ASCENDING
+                }
+                if (selected != currentOrder) {
+                    sortOrderRelay.accept(selected)
+                }
+                dialog.dismiss()
+            }
+            .show()
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     override fun contentUpdated() {
         adapter.notifyDataSetChanged()
@@ -381,6 +459,10 @@ class InstalledViewImpl(
     override fun itemMenuClicks(): Observable<Pair<Int, AppItem>> = itemMenuRelay
 
     override fun searchTextChanged(): Observable<String> = searchTextRelay
+
+    override fun showSystemClicks(): Observable<Unit> = showSystemRelay
+
+    override fun sortOrderSelected(): Observable<SortOrder> = sortOrderRelay
 
     override fun retryClicks(): Observable<Unit> = retryRelay
 

@@ -201,12 +201,20 @@ class InstalledPresenterImpl(
         subscriptions += view.searchTextChanged().subscribe { text ->
             filterApps(text)
         }
+        subscriptions += view.showSystemClicks().subscribe {
+            toggleSystemApps()
+        }
+        subscriptions += view.sortOrderSelected().subscribe { order ->
+            changeSortOrder(order)
+        }
         subscriptions += view.retryClicks().subscribe {
             loadApps()
         }
         subscriptions += view.refreshClicks().subscribe {
             invalidateApps()
         }
+
+        view.updateShowSystemState(preferencesProvider.isShowSystemApps())
 
         if (isError) {
             onError(throwable = null)
@@ -222,6 +230,28 @@ class InstalledPresenterImpl(
     private fun filterApps(text: String) {
         this.filter = text
         onReady()
+    }
+
+    private fun toggleSystemApps() {
+        val enabled = !preferencesProvider.isShowSystemApps()
+        preferencesProvider.setShowSystemApps(enabled)
+        view?.updateShowSystemState(enabled)
+        if (enabled && !preferencesProvider.isSystemAppsWarningShown()) {
+            preferencesProvider.setSystemAppsWarningShown()
+            view?.showSystemAppsWarning()
+        }
+        invalidateApps()
+    }
+
+    private fun changeSortOrder(order: SortOrder) {
+        preferencesProvider.setSortOrder(order)
+        val current = items
+        if (current != null) {
+            this.items = sortItems(current)
+            onReady()
+        } else {
+            invalidateApps()
+        }
     }
 
     override fun detachView() {

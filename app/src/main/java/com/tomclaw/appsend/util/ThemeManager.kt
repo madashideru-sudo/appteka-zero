@@ -26,6 +26,11 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
         return prefs.getBoolean(key, Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
     }
 
+    fun isPureBlackEnabled(): Boolean {
+        val key = app.getString(R.string.pref_pure_black)
+        return prefs.getBoolean(key, false)
+    }
+
     fun getSeedColor(): Int = prefs.getInt(KEY_SEED_COLOR, DEFAULT_SEED_COLOR)
 
     fun setSeedColor(color: Int) {
@@ -80,8 +85,26 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
 
     private fun getColorsFingerprint(): Long {
         val dynamic = if (isSystemDynamicColors()) 1L else 0L
+        val pureBlack = if (isPureBlackEnabled()) 2L else 0L
         val seed = getSeedColor().toLong() and 0xFFFFFFFFL
-        return (dynamic shl 32) or seed
+        return ((dynamic or pureBlack) shl 32) or seed
+    }
+
+    private fun isTranslucentActivity(activity: Activity): Boolean {
+        val attrs = activity.obtainStyledAttributes(intArrayOf(android.R.attr.windowIsTranslucent))
+        return try {
+            attrs.getBoolean(0, false)
+        } finally {
+            attrs.recycle()
+        }
+    }
+
+    private fun applyPureBlackIfNeeded(activity: Activity): Boolean {
+        if (!isPureBlackEnabled() || !activity.isDarkTheme() || isTranslucentActivity(activity)) {
+            return false
+        }
+        activity.theme.applyStyle(R.style.PureBlackThemeOverlay, true)
+        return true
     }
 
     fun isSeedColorSupported(): Boolean = DynamicColors.isDynamicColorAvailable()
@@ -92,10 +115,18 @@ class ThemeManager(private val app: Application) : Application.ActivityLifecycle
         } else {
             activity.theme.applyStyle(R.style.DefaultThemeOverlay, true)
         }
+        applyPureBlackIfNeeded(activity)
         activityFingerprints[activity] = getColorsFingerprint()
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (applyPureBlackIfNeeded(activity)) {
+                activity.window.setBackgroundDrawableResource(android.R.color.black)
+            }
+            activityFingerprints[activity] = getColorsFingerprint()
+        }
+    }
     override fun onActivityStarted(activity: Activity) {}
 
     override fun onActivityResumed(activity: Activity) {
