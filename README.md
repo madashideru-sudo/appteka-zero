@@ -12,6 +12,7 @@
   <li>Grid-based navigation layout</li>
   <li>Unsafe content filtering</li>
   <li>Tag blocker</li>
+  <li>Pure black background (AMOLED)</li>
 </ul>
 
 <hr>
